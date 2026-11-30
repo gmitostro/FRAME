@@ -114,7 +114,7 @@ Verified in browsers. Rows marked "iPhone 27/11" were checked with the device ch
 |---|---|---|
 | JavaScript in background or with the screen locked | Suspended | Timers stop; time is recomputed from timestamps on return |
 | Sound at rest end while backgrounded or locked | Not possible from the page | No late beep; overrun shown on return |
-| Sound in foreground | Web Audio; needs a prior tap. iPhone 27/11: plays with the silent switch on, and plays 5 s after a tap without a new gesture. After a return from the background the context can report "running" and stay silent | Unlocked on any tap; the context is closed on every return from the background and the next tap creates a fresh one (0.3.0-alpha.2+) |
+| Sound in foreground | Web Audio; needs a prior tap. iPhone 27/11: plays with the silent switch on, and plays 5 s after a tap without a new gesture. After a return from the background the context can report "running" and stay silent | Unlocked on any tap; the context is closed on every return from the background and the next tap creates a fresh one (0.3.0-alpha.2+). At rest end, if Web Audio is not running, a backup `<audio>` element (unlocked by any tap) plays the same tones instead (30/11/2026) |
 | Vibration API | Not available in Safari | Feature-detected; no effect on iPhone |
 | Screen Wake Lock | Available in recent iOS. iPhone 27/11: works in the installed app (screen on for 1:00 with auto-lock at 30 s) | Requested during the workout |
 | Scheduled local notifications | Not available (no Notification Triggers) | None |
