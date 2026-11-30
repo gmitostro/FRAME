@@ -1,0 +1,148 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Fake browser audio: a Web Audio context whose resume() can be held back
+// (as iOS does outside a tap) and an <audio> element that records play().
+type Ctx = {
+  state: string
+  currentTime: number
+  oscillators: number
+  resumeCalls: number
+  allowResume: boolean
+  pending: (() => void)[]
+}
+let contexts: Ctx[] = []
+let elementPlays = 0
+let elementMutedPlays = 0
+
+class FakeContext {
+  c: Ctx
+  constructor() {
+    this.c = { state: 'suspended', currentTime: 0, oscillators: 0, resumeCalls: 0, allowResume: true, pending: [] }
+    contexts.push(this.c)
+  }
+  get state() { return this.c.state }
+  get currentTime() { return this.c.currentTime }
+  get destination() { return {} }
+  resume() {
+    this.c.resumeCalls++
+    return new Promise<void>((res) => {
+      const go = () => { this.c.state = 'running'; res() }
+      if (this.c.allowResume) queueMicrotask(go)
+      else this.c.pending.push(go)
+    })
+  }
+  close() { this.c.state = 'closed'; return Promise.resolve() }
+  createOscillator() {
+    const c = this.c
+    return { type: '', frequency: { value: 0 }, connect: (n: unknown) => n, start: () => { c.oscillators++ }, stop: () => {} }
+  }
+  createGain() {
+    const node = { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (n: unknown) => n }
+    return node
+  }
+}
+
+class FakeAudio {
+  muted = false
+  currentTime = 0
+  preload = ''
+  constructor(public src: string) {}
+  play() {
+    if (this.muted) elementMutedPlays++
+    else elementPlays++
+    return Promise.resolve()
+  }
+  pause() {}
+}
+
+let docListeners: Record<string, (() => void)[]> = {}
+const doc = { visibilityState: 'visible', addEventListener: (t: string, f: () => void) => { (docListeners[t] ??= []).push(f) } }
+
+async function load() {
+  vi.resetModules()
+  return import('../src/lib/feedback')
+}
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
+beforeEach(() => {
+  contexts = []
+  elementPlays = 0
+  elementMutedPlays = 0
+  docListeners = {}
+  vi.stubGlobal('window', {
+    AudioContext: FakeContext,
+    setTimeout: (fn: () => void, ms?: number) => globalThis.setTimeout(fn, ms),
+    clearTimeout: (h: number) => globalThis.clearTimeout(h),
+  })
+  vi.stubGlobal('document', doc)
+  vi.stubGlobal('Audio', FakeAudio)
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:tones')
+  vi.stubGlobal('Blob', class { constructor(public parts: unknown[]) {} })
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+describe('rest-end sound', () => {
+  it('plays the tones with Web Audio when the context is running', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    expect(contexts[0].state).toBe('running')
+    f.playRestEndSound()
+    expect(contexts[0].oscillators).toBe(2)
+    expect(elementPlays).toBe(0)
+  })
+
+  it('a tap also unlocks the backup element (muted play)', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    expect(elementMutedPlays).toBe(1)
+    expect(f.backupSoundReady()).toBe(true)
+    f.unlockAudio()
+    await flush()
+    expect(elementMutedPlays).toBe(1) // primed once only
+  })
+
+  it('bug 30/11: context stopped at the end of the rest -> backup plays now, no tones queued for a later tap', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    // iOS stopped the context during the rest and refuses to resume without a tap.
+    contexts[0].state = 'interrupted'
+    contexts[0].allowResume = false
+    vi.useFakeTimers()
+    f.playRestEndSound()
+    expect(elementPlays).toBe(0)
+    vi.advanceTimersByTime(300)
+    expect(elementPlays).toBe(1)
+    // The tap on "X" later resumes the context: nothing must play late.
+    contexts[0].pending.forEach((go) => go())
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(contexts[0].oscillators).toBe(0)
+  })
+
+  it('after returning from the background without a tap -> backup plays, no context created outside a tap', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    docListeners.visibilitychange.forEach((fn) => fn())
+    expect(contexts[0].state).toBe('closed')
+    f.playRestEndSound()
+    expect(contexts).toHaveLength(1)
+    expect(elementPlays).toBe(1)
+  })
+
+  it('a stopped context that resumes quickly (inside a tap) still uses Web Audio', async () => {
+    const f = await load()
+    f.unlockAudio() // creates the context and asks it to resume
+    f.playRestEndSound()
+    await flush()
+    expect(contexts[0].oscillators).toBe(2)
+    expect(elementPlays).toBe(0)
+  })
+})
