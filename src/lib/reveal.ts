@@ -20,6 +20,8 @@ export function revealBetweenOverlays(el: Element, gap = 12): number {
   }
   if (Math.abs(delta) < 1) return 0
   const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollBy({ top: delta, behavior: reduce ? 'auto' : 'smooth' })
+  // Scroll the screen's own scroll area when there is one (live workout), else the page.
+  const root = el.closest('[data-scroll-root]')
+  ;(root ?? window).scrollBy({ top: delta, behavior: reduce ? 'auto' : 'smooth' })
   return delta
 }

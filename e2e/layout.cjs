@@ -46,7 +46,8 @@ async function measure(page) {
     const btn = r('.logger-submit') ?? r('.exercise-done .btn-primary')
     const name = r('.wk-name')
     return {
-      scrollY: Math.round(window.scrollY),
+      scrollY: Math.round(document.querySelector('.wk-scroll')?.scrollTop ?? window.scrollY),
+      windowY: Math.round(window.scrollY),
       buttonVisible: !!btn && btn.top >= top && btn.bottom <= bottom,
       nameVisible: !!name && name.top >= top - 2 && name.bottom <= bottom,
     }
@@ -93,6 +94,38 @@ async function finish(page) {
         while (Number(await reps.innerText()) < 8) await page.getByRole('button', { name: 'Aumentar Reps' }).click()
         await logAndWait(page)
       }
+      // Exercise done, rest running: every logged set can be seen and tapped
+      // above the timer and footer, and the long "A seguir" label stays inside its button.
+      await page.locator('.timer-dock').waitFor()
+      await page.locator('.wk-scroll').evaluate((el) => {
+        el.scrollTop = el.scrollHeight
+      })
+      await page.waitForTimeout(200)
+      const review = await page.evaluate(() => {
+        const dockTop = document.querySelector('.timer-dock').getBoundingClientRect().top
+        const footer = document.querySelector('.wk-footer').getBoundingClientRect()
+        const rows = [...document.querySelectorAll('.set-row.done')].map((r) => r.getBoundingClientRect())
+        const next = document.querySelector('.exercise-done .btn-primary')
+        return {
+          rows: rows.length,
+          lastRowBottom: Math.round(rows[rows.length - 1].bottom),
+          dockTop: Math.round(dockTop),
+          footerBottom: Math.round(footer.bottom),
+          innerHeight: window.innerHeight,
+          nextFits: next.scrollWidth <= next.clientWidth + 1,
+          windowY: window.scrollY,
+        }
+      })
+      assert(review.rows === 5 && review.lastRowBottom <= review.dockTop, `${label}: sets hidden by the timer ${JSON.stringify(review)}`)
+      assert(review.footerBottom === review.innerHeight && review.windowY === 0, `${label}: footer at the bottom ${JSON.stringify(review)}`)
+      assert(review.nextFits, `${label}: "A seguir" label overflows ${JSON.stringify(review)}`)
+      const first = page.locator('.set-row.done').first()
+      await first.click()
+      await page.locator('.sheet').waitFor()
+      await page.keyboard.press('Escape')
+      await page.locator('.sheet').waitFor({ state: 'detached' })
+      log(`${label}: all 5 logged sets visible above the rest timer and editable; "A seguir" fits`)
+
       await finish(page)
       await page.getByRole('link', { name: 'Ir para o início' }).click()
 
@@ -119,7 +152,9 @@ async function finish(page) {
       log(`${label} ${w}×${h}: button visible at start, after warm-ups and with timer; auto-scroll ${afterWarmups.scrollY}/${withTimer.scrollY}px`)
 
       // Changing exercise opens the next one at the top
-      await page.evaluate(() => window.scrollTo(0, 400))
+      await page.evaluate(() => {
+        document.querySelector('.wk-scroll').scrollTop = 400
+      })
       await page.locator('.wk-footer').getByRole('button', { name: 'Próximo' }).click()
       await page.locator('.wk-name', { hasText: 'Agachamento hack' }).waitFor()
       await page.waitForTimeout(300)

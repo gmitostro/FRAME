@@ -91,9 +91,32 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
 
   // A different exercise always opens at the top (name and prescription first).
   const currentId = current?.id
+  const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    window.scrollTo(0, 0)
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [currentId])
+
+  // The live workout is a fixed-height screen: only the middle area scrolls,
+  // so the window itself must stay at the top. iOS can leave the page shifted
+  // after the keyboard closes (header, rest timer and footer then float over
+  // the sets); put it back once no field is being edited.
+  useEffect(() => {
+    const settle = () => {
+      const a = document.activeElement
+      const editing = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement
+      if (!editing && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0)
+    }
+    const later = () => setTimeout(settle, 120)
+    settle()
+    window.visualViewport?.addEventListener('resize', later)
+    window.addEventListener('scroll', later, { passive: true })
+    document.addEventListener('focusout', later)
+    return () => {
+      window.visualViewport?.removeEventListener('resize', later)
+      window.removeEventListener('scroll', later)
+      document.removeEventListener('focusout', later)
+    }
+  }, [])
 
   // After the user logs a set, keep the next action (next set's button or
   // "next exercise") visible above the timer dock and footer. Measured, minimal,
@@ -299,10 +322,11 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
   }
 
   return (
-    <div className={`workout ${session.restTimer ? 'has-timer' : ''}`}>
+    <div className="wk-screen">
       <TopBar session={session} onMenu={() => setSheet('menu')} onPause={() => mutate((s, n) => (s.pausedAt ? S.resumeSession(s, n) : S.pauseSession(s, n)))} />
 
-      <div className="wk-body">
+      <div className="wk-scroll" ref={scrollRef} data-scroll-root>
+      <div className="workout wk-body">
         {session.pausedAt !== null && (
           <div className="notice accent" role="status">
             <Pause size={16} />
@@ -369,7 +393,7 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
             </div>
             {nextName ? (
               <button className="btn btn-primary btn-lg btn-block" onClick={() => nextIdx !== null && mutate((s, n) => S.setCurrent(s, nextIdx, n))}>
-                {t('workout.nextUp', { name: nextName })} <ChevronRight size={20} />
+                <span className="btn-text">{t('workout.nextUp', { name: nextName })}</span> <ChevronRight size={20} />
               </button>
             ) : (
               <>
@@ -434,6 +458,7 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
             </button>
           </div>
         )}
+      </div>
       </div>
 
       {session.restTimer && <RestTimerDock timer={session.restTimer} onAction={onTimerAction} />}
