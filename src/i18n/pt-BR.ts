@@ -161,6 +161,10 @@ export const ptBR = {
     completeSet: 'Concluir série',
     completeWarmup: 'Concluir aquecimento',
     completeSetN: 'Concluir série {n}',
+    completeSetSide2: 'Lado 2 feito: concluir série {n}',
+    side1: 'Lado 1 feito: descansar',
+    side1Done: 'Lado 1 feito',
+    side1Undo: 'Desfazer lado 1 feito',
     completeWarmupN: 'Concluir aquecimento {n}',
     lastShort: 'Última vez {date}',
     suggestIncreaseShort: 'Topo da faixa com RIR no alvo.',
@@ -218,6 +222,7 @@ export const ptBR = {
   },
   timer: {
     rest: 'Descanso',
+    restSides: 'Entre lados',
     restDone: 'Descanso concluído',
     restDoneShort: 'Concluído',
     overrun: '+{time}',

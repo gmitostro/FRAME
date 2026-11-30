@@ -146,6 +146,8 @@ export function addSet(
   }
   const sets = [...ex.sets, set]
   const updated: SessionExercise = { ...ex, sets }
+  // The second side closes the set started with "Lado 1 feito".
+  if (input.kind === 'working') delete updated.side1DoneAt
   updated.status = isExerciseComplete(updated) ? 'done' : 'pending'
 
   const startTimer = input.kind === 'working' || opts.warmupStartsTimer
@@ -153,6 +155,35 @@ export function addSet(
     ? T.startTimer(now, input.kind === 'working' ? ex.prescription.restSec : 60, ex.id, set.id)
     : s.restTimer
   return touch({ ...s, exercises: replaceExercise(s, index, updated), restTimer, currentIndex: index }, now)
+}
+
+/**
+ * Unilateral exercises: the first side of the next working set is done.
+ * Starts the rest before the second side. Nothing is logged: the set is
+ * still recorded once, with reps per side, when the second side is done.
+ */
+export function completeFirstSide(s: WorkoutSession, index: number, now: number): WorkoutSession {
+  const ex = s.exercises[index]
+  if (!ex || ex.side1DoneAt !== undefined) return s
+  s = resumeSession(s, now)
+  const updated: SessionExercise = { ...ex, side1DoneAt: now }
+  const restTimer = { ...T.startTimer(now, sideRestSec(ex), ex.id, `${ex.id}:side1:${now}`), betweenSides: true }
+  return touch({ ...s, exercises: replaceExercise(s, index, updated), restTimer, currentIndex: index }, now)
+}
+
+/** Undoes "Lado 1 feito" (tapped by mistake). Drops its rest timer too. */
+export function undoFirstSide(s: WorkoutSession, index: number, now: number): WorkoutSession {
+  const ex = s.exercises[index]
+  if (!ex || ex.side1DoneAt === undefined) return s
+  const updated: SessionExercise = { ...ex }
+  delete updated.side1DoneAt
+  const restTimer = s.restTimer?.betweenSides && s.restTimer.exerciseRef === ex.id ? null : s.restTimer
+  return touch({ ...s, exercises: replaceExercise(s, index, updated), restTimer }, now)
+}
+
+/** Rest between the two sides of a unilateral set: the prescribed rest. */
+export function sideRestSec(ex: SessionExercise): number {
+  return ex.prescription.restSec
 }
 
 export function updateSet(

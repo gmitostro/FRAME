@@ -1,4 +1,4 @@
-import { Check, Flame } from 'lucide-react'
+import { Check, Flame, Undo2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Stepper } from '../../components/Stepper'
 import type { LoadProfile, RirSource, SetKind } from '../../domain/types'
@@ -19,12 +19,17 @@ interface Props {
   profile: LoadProfile
   onSubmit: (v: { kind: SetKind; weightKg: number; reps: number; rir: number | null; rirSource?: RirSource }) => Promise<unknown>
   onKindChange: (kind: SetKind) => void
+  /**
+   * Unilateral exercises only: "Lado 1 feito" starts the rest before the
+   * second side. The set itself is still logged once, by the main button.
+   */
+  firstSide?: { done: boolean; onDone: () => void; onUndo: () => void }
 }
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4, 5]
 
 /** The set entry card: everything pre-filled, one tap to log. */
-export function SetLogger({ defaults, label, progress, submitLabel, stepKg, profile, onSubmit, onKindChange }: Props) {
+export function SetLogger({ defaults, label, progress, submitLabel, stepKg, profile, onSubmit, onKindChange, firstSide }: Props) {
   const [weight, setWeight] = useState(defaults.weightKg)
   const [reps, setReps] = useState(defaults.reps)
   const [rir, setRir] = useState(defaults.rir)
@@ -83,6 +88,18 @@ export function SetLogger({ defaults, label, progress, submitLabel, stepKg, prof
             ))}
           </div>
         </div>
+      )}
+      {firstSide && !warm && (
+        firstSide.done ? (
+          <button className="btn btn-block side-done" onClick={firstSide.onUndo} aria-label={t('workout.side1Undo')}>
+            <Check size={18} color="var(--accent)" /> <span className="grow" style={{ textAlign: 'left' }}>{t('workout.side1Done')}</span>
+            <Undo2 size={16} className="faint" />
+          </button>
+        ) : (
+          <button className="btn btn-lg btn-block" onClick={firstSide.onDone}>
+            <Check size={20} /> {t('workout.side1')}
+          </button>
+        )
       )}
       <button
         className="btn btn-primary btn-lg btn-block logger-submit"

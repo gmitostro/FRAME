@@ -137,3 +137,53 @@ describe('editing logged sets', () => {
     expect(s.exercises[0].sets).toHaveLength(0)
   })
 })
+
+describe('unilateral: rest between sides', () => {
+  it('"Lado 1 feito" starts the prescribed rest without logging a set', () => {
+    const s = S.completeFirstSide(session(), 0, t0)
+    expect(s.exercises[0].sets).toHaveLength(0)
+    expect(s.exercises[0].side1DoneAt).toBe(t0)
+    expect(s.restTimer?.betweenSides).toBe(true)
+    expect(T.remainingMs(s.restTimer!, t0)).toBe(120_000)
+  })
+
+  it('the second side logs the set once and starts the normal rest', () => {
+    let s = S.completeFirstSide(session(), 0, t0)
+    s = S.addSet(s, 0, work, t0 + 150_000, newId, opts)
+    expect(s.exercises[0].sets).toHaveLength(1)
+    expect(s.exercises[0].side1DoneAt).toBeUndefined()
+    expect(s.restTimer?.betweenSides).toBeUndefined()
+    expect(s.restTimer?.setId).toBe(s.exercises[0].sets[0].id)
+  })
+
+  it('tapping twice does not restart the rest', () => {
+    let s = S.completeFirstSide(session(), 0, t0)
+    s = S.completeFirstSide(s, 0, t0 + 30_000)
+    expect(s.restTimer?.startedAt).toBe(t0)
+  })
+
+  it('undo clears the side and its rest, but keeps an unrelated timer', () => {
+    let s = S.completeFirstSide(session(), 0, t0)
+    s = S.undoFirstSide(s, 0, t0 + 5_000)
+    expect(s.exercises[0].side1DoneAt).toBeUndefined()
+    expect(s.restTimer).toBeNull()
+
+    s = S.addSet(session(), 0, work, t0, newId, opts)
+    const normal = s.restTimer
+    s = { ...s, exercises: [{ ...s.exercises[0], side1DoneAt: t0 }] }
+    s = S.undoFirstSide(s, 0, t0 + 5_000)
+    expect(s.restTimer).toEqual(normal)
+  })
+
+  it('a warm-up logged in between keeps side 1 pending', () => {
+    let s = S.completeFirstSide(session(), 0, t0)
+    s = S.addSet(s, 0, { ...work, kind: 'warmup', rir: null }, t0 + 10_000, newId, opts)
+    expect(s.exercises[0].side1DoneAt).toBe(t0)
+  })
+
+  it('side 1 resumes a paused workout', () => {
+    let s = S.pauseSession(session(), t0)
+    s = S.completeFirstSide(s, 0, t0 + 60_000)
+    expect(s.pausedAt).toBeNull()
+  })
+})
