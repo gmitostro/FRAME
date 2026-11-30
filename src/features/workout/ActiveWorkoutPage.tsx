@@ -155,7 +155,13 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
   const nextName = nextIdx !== null ? session.exercises[nextIdx]?.name : null
   const repRange = p.repMin === p.repMax ? `${p.repMin}` : `${p.repMin}–${p.repMax}`
   const loggerLabel = kind === 'warmup' ? `${t('workout.warmup')} ${warm.length + 1}` : t('workout.working', { n: working.length + 1 })
-  const submitLabel = kind === 'warmup' ? t('workout.completeWarmupN', { n: warm.length + 1 }) : t('workout.completeSetN', { n: working.length + 1 })
+  const side1Done = profile.unilateral && kind === 'working' && current.side1DoneAt !== undefined
+  const submitLabel =
+    kind === 'warmup'
+      ? t('workout.completeWarmupN', { n: warm.length + 1 })
+      : side1Done
+        ? t('workout.completeSetSide2', { n: working.length + 1 })
+        : t('workout.completeSetN', { n: working.length + 1 })
   // Wait for history so pre-filled values are right on first render.
   const showLogger = last !== undefined && current.status !== 'skipped' && (!complete || kindOverride !== null)
 
@@ -336,6 +342,20 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
             profile={profile}
             onSubmit={logSet}
             onKindChange={setKindOverride}
+            firstSide={
+              profile.unilateral
+                ? {
+                    done: side1Done,
+                    onDone: () => {
+                      unlockAudio()
+                      // Keep "Lado 2 feito" visible above the timer dock.
+                      revealRef.current = true
+                      void mutate((s, n) => S.completeFirstSide(s, index, n))
+                    },
+                    onUndo: () => void mutate((s, n) => S.undoFirstSide(s, index, n)),
+                  }
+                : undefined
+            }
           />
         ) : (
           <SetPills p={p} warmDone={warm.length} workDone={working.length} current={null} />

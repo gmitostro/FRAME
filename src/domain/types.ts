@@ -216,6 +216,12 @@ export interface SessionExercise {
   status: SessionExerciseStatus
   sets: SetLog[]
   notes?: string
+  /**
+   * Unilateral exercises: when the first side of the next working set was
+   * done ("Lado 1 feito"). Cleared when the set is logged. Only drives the
+   * rest timer between sides; the set is still logged once, per side.
+   */
+  side1DoneAt?: number
 }
 
 export interface RestTimerState {
@@ -230,6 +236,8 @@ export interface RestTimerState {
   /** Set id that started the timer. */
   setId: string
   alerted: boolean
+  /** True for the rest between the two sides of a unilateral set. */
+  betweenSides?: boolean
 }
 
 export type SessionStatus = 'active' | 'completed' | 'discarded'
