@@ -17,6 +17,12 @@
   overflow: hidden;
 }
 
+/* Installed iPhone app: use the real screen height measured by the
+   viewport guard (lib/viewport.ts), not a viewport iOS may leave shrunk. */
+.vp-pinned .wk-screen {
+  height: var(--app-h);
+}
+
 .wk-scroll {
   flex: 1 1 auto;
   min-height: 0;

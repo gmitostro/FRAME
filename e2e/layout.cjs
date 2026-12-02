@@ -173,6 +173,30 @@ async function finish(page) {
       }
       await ctx.close()
     }
+    // Installed iPhone app whose layout viewport iOS left shrunk (874 → 684 px):
+    // the rest timer and footer stay at the real screen bottom, not mid-screen.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 402, height: 684 }, screen: { width: 402, height: 874 }, isMobile: true, hasTouch: true, locale: 'pt-BR' })
+      await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }))
+      const page = await ctx.newPage()
+      page.on('pageerror', (e) => errors.push(String(e)))
+      await page.goto(BASE)
+      await page.getByRole('button', { name: 'Iniciar treino' }).click()
+      await logAndWait(page)
+      await logAndWait(page)
+      await logAndWait(page)
+      await page.locator('.timer-dock').waitFor()
+      await page.waitForTimeout(1000)
+      const r = await page.evaluate(() => ({
+        footer: Math.round(document.querySelector('.wk-footer').getBoundingClientRect().bottom),
+        dock: Math.round(document.querySelector('.timer-dock').getBoundingClientRect().bottom),
+        footerTop: Math.round(document.querySelector('.wk-footer').getBoundingClientRect().top),
+      }))
+      assert(Math.abs(r.footer - 874) <= 1 && Math.abs(r.dock - r.footerTop) <= 1, `shrunk viewport: footer/timer not at screen bottom ${JSON.stringify(r)}`)
+      log(`installed app with shrunk viewport: timer and footer at the screen bottom (${r.footer}px of 874)`)
+      await ctx.close()
+    }
+
     assert(errors.length === 0, `console errors: ${errors.join(' | ')}`)
     log('no console errors')
     console.log('\nLAYOUT E2E PASSED')
