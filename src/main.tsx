@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { db, requestPersistentStorage, syncExerciseSeed } from './data/db'
 import { t } from './i18n'
+import { installViewportGuard } from './lib/viewport'
 import './styles/tokens.css'
 import './styles/app.css'
 import './styles/workout.css'
@@ -22,6 +23,7 @@ function StorageError() {
 }
 
 async function boot() {
+  installViewportGuard()
   const root = createRoot(document.getElementById('root')!)
   try {
     await db.open()
