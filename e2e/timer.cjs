@@ -46,15 +46,21 @@ async function startServer() {
   const { defaultBrowserType: _d, ...iphone } = devices['iPhone 13']
   const context = await browser.newContext({ ...iphone, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
   await context.addInitScript(() => {
-    // Count rest-end tones (2 oscillators per alert) and wake lock usage.
+    // Count rest-end alarms (one buffer source, or one unmuted backup
+    // <audio> play, per alert) and wake lock usage.
     window.__osc = 0
     const C = window.AudioContext
     if (C) {
-      const orig = C.prototype.createOscillator
-      C.prototype.createOscillator = function () {
+      const orig = C.prototype.createBufferSource
+      C.prototype.createBufferSource = function () {
         window.__osc++
         return orig.call(this)
       }
+    }
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      if (!this.muted) window.__osc++
+      return play.call(this)
     }
     window.__wl = { requested: 0, released: 0 }
     Object.defineProperty(navigator, 'wakeLock', {
@@ -75,7 +81,7 @@ async function startServer() {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.clock.install({ time: new Date('2026-11-24T18:30:00-03:00') })
 
-  const alerts = async () => (await page.evaluate(() => window.__osc)) / 2
+  const alerts = async () => await page.evaluate(() => window.__osc)
   const wl = () => page.evaluate(() => window.__wl)
   const dockTime = () => page.locator('.timer-time').innerText()
   const dockLabel = () => page.locator('.timer-label').innerText()

@@ -32,13 +32,13 @@ class FakeContext {
     })
   }
   close() { this.c.state = 'closed'; return Promise.resolve() }
-  createOscillator() {
-    const c = this.c
-    return { type: '', frequency: { value: 0 }, connect: (n: unknown) => n, start: () => { c.oscillators++ }, stop: () => {} }
+  createBuffer(_ch: number, length: number) {
+    const data = new Float32Array(length)
+    return { getChannelData: () => data }
   }
-  createGain() {
-    const node = { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (n: unknown) => n }
-    return node
+  createBufferSource() {
+    const c = this.c
+    return { buffer: null as unknown, connect: (n: unknown) => n, start: () => { c.oscillators++ } }
   }
 }
 
@@ -86,13 +86,20 @@ afterEach(() => {
 })
 
 describe('rest-end sound', () => {
+  it('alarm is about 2 s long, three rounds of two notes, all inside the sound', async () => {
+    const f = await load()
+    expect(f.ALARM_NOTES).toHaveLength(6)
+    expect(f.ALARM_SECONDS).toBeGreaterThanOrEqual(2)
+    for (const n of f.ALARM_NOTES) expect(n.at + n.len).toBeLessThanOrEqual(f.ALARM_SECONDS)
+  })
+
   it('plays the tones with Web Audio when the context is running', async () => {
     const f = await load()
     f.unlockAudio()
     await flush()
     expect(contexts[0].state).toBe('running')
     f.playRestEndSound()
-    expect(contexts[0].oscillators).toBe(2)
+    expect(contexts[0].oscillators).toBe(1)
     expect(elementPlays).toBe(0)
   })
 
@@ -142,7 +149,7 @@ describe('rest-end sound', () => {
     f.unlockAudio() // creates the context and asks it to resume
     f.playRestEndSound()
     await flush()
-    expect(contexts[0].oscillators).toBe(2)
+    expect(contexts[0].oscillators).toBe(1)
     expect(elementPlays).toBe(0)
   })
 })
