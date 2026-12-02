@@ -718,6 +718,20 @@ a.list-row:active {
   color: var(--accent);
 }
 
+/* iOS viewport guard (src/lib/viewport.ts): anchor bottom bars from the top
+   using the measured screen height, so a viewport iOS left shrunk after the
+   keyboard can't lift them to the middle of the screen. */
+.vp-pinned .tabbar {
+  bottom: auto;
+  top: calc(var(--app-h) - var(--tabbar-h) - var(--safe-bottom) - 1px);
+}
+
+.vp-pinned .live-banner {
+  bottom: auto;
+  top: calc(var(--app-h) - var(--tabbar-h) - var(--safe-bottom));
+  transform: translateY(-100%);
+}
+
 /* Active workout banner above the tab bar */
 .live-banner {
   position: fixed;
