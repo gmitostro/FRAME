@@ -44,10 +44,9 @@ export function SettingsPage() {
   if (!settings) return null
   const save = (patch: Partial<Omit<Settings, 'id'>>) => safe(() => updateSettings(patch))
 
-  const toggleDay = (d: number) => {
-    const days = settings.trainingDays.includes(d) ? settings.trainingDays.filter((x) => x !== d) : [...settings.trainingDays, d]
-    void save({ trainingDays: days.sort() })
-  }
+  // Training days come from each workout's weekday (set in Treinos), the same
+  // source the home screen uses. Shown here read-only to avoid two sources.
+  const scheduledDays = new Set((current?.templates ?? []).map((x) => x.weekday).filter((d): d is number => d !== null))
   const togglePriority = (tier: 'primary' | 'secondary', m: MuscleGroup) => {
     const other = tier === 'primary' ? 'secondary' : 'primary'
     const list = settings.priorities[tier]
@@ -99,11 +98,15 @@ export function SettingsPage() {
           <span className="field-label">{t('settings.trainingDays')}</span>
           <div className="chips wrap">
             {WEEK_ORDER.map((d) => (
-              <button key={d} className="chip" aria-pressed={settings.trainingDays.includes(d)} onClick={() => toggleDay(d)}>
+              <span key={d} className="chip" data-on={scheduledDays.has(d)}>
                 {weekdayShort(d)}
-              </button>
+              </span>
             ))}
           </div>
+          <span className="field-note">
+            {t('settings.trainingDaysNote')}{' '}
+            <Link to="/treinos">{t('settings.trainingDaysLink')}</Link>
+          </span>
         </div>
         <div className="field">
           <span className="field-label">{t('settings.targetDuration')}</span>

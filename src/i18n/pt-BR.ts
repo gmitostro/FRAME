@@ -354,6 +354,8 @@ export const ptBR = {
     title: 'Ajustes',
     training: 'Treino',
     trainingDays: 'Dias de treino',
+    trainingDaysNote: 'Os dias vêm do dia da semana de cada treino.',
+    trainingDaysLink: 'Mudar em Treinos',
     targetDuration: 'Duração alvo do treino',
     timerSection: 'Cronômetro de descanso',
     restProfiles: 'Perfis de descanso',
