@@ -43,7 +43,7 @@ export function HomePage() {
   const weekStart = startOfWeek(now)
   const weekSessions = sessions.filter((s) => s.startedAt >= weekStart)
   const trainedToday = sessions.some((s) => sameDay(s.startedAt, now))
-  const plannedCount = scheduled.length || settings.trainingDays.length
+  const plannedCount = scheduled.length
   const weekSets = weekSessions.reduce((n, s) => n + summarize(s, now).workingSets, 0)
   const last = sessions[0]
   const backup = backupStatus(lastBackupAt, sessions.map((s) => s.endedAt ?? s.startedAt), now)
