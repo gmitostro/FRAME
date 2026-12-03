@@ -73,25 +73,48 @@ export function unlockAudio(): void {
 let backup: HTMLAudioElement | null = null
 let backupPrimed = false
 
-/** The two rest-end tones as a small WAV file, built once in memory. */
-function toneWavUrl(): string {
-  const rate = 22050
-  const tones = [
-    { at: 0, freq: 880 },
-    { at: 0.22, freq: 1175 },
-  ]
-  const total = Math.ceil(rate * 0.5)
-  const data = new Int16Array(total)
-  for (const { at, freq } of tones) {
-    const from = Math.floor(at * rate)
-    const len = Math.floor(0.18 * rate)
-    for (let i = 0; i < len && from + i < total; i++) {
-      const t = i / rate
-      // Same shape as the Web Audio tones: fast attack, soft decay.
-      const env = Math.min(1, t / 0.02) * Math.exp(-t * 18)
-      data[from + i] += Math.round(Math.sin(2 * Math.PI * freq * t) * env * 0.35 * 32767)
+// ---------- The alarm itself ----------
+//
+// 02/12/2026: the first version (two soft tones, 0.4 s, 25% volume) was too
+// quiet and too short for a gym. Now: three rounds of a rising two-note beep,
+// about 2.2 s, near full scale, with a second harmonic so a phone speaker
+// (weak in low frequencies) renders it louder. The samples are built once and
+// shared by Web Audio and the backup element, so both sound the same.
+
+const RATE = 22050
+/** Notes of the alarm: start (s), frequency (Hz), length (s). */
+export const ALARM_NOTES: { at: number; freq: number; len: number }[] = [0, 0.75, 1.5].flatMap((round) => [
+  { at: round, freq: 1318.5, len: 0.15 },
+  { at: round + 0.2, freq: 1760, len: 0.3 },
+])
+export const ALARM_SECONDS = 2.1
+const PEAK = 0.9
+
+let samples: Float32Array | null = null
+
+/** The alarm as mono samples in [-1, 1], built once. */
+function alarmSamples(): Float32Array {
+  if (samples) return samples
+  const out = new Float32Array(Math.ceil(RATE * ALARM_SECONDS))
+  for (const { at, freq, len } of ALARM_NOTES) {
+    const from = Math.floor(at * RATE)
+    const n = Math.floor(len * RATE)
+    for (let i = 0; i < n && from + i < out.length; i++) {
+      const t = i / RATE
+      // Short fade in and out (no clicks), full level in between.
+      const env = Math.min(1, t / 0.01, (len - t) / 0.03)
+      const wave = Math.sin(2 * Math.PI * freq * t) + 0.35 * Math.sin(4 * Math.PI * freq * t)
+      out[from + i] = (wave / 1.35) * env * PEAK
     }
   }
+  samples = out
+  return out
+}
+
+/** The alarm as a small WAV file, built once in memory. */
+function toneWavUrl(): string {
+  const rate = RATE
+  const data = Int16Array.from(alarmSamples(), (x) => Math.round(x * 32767))
   const buf = new ArrayBuffer(44 + data.byteLength)
   const v = new DataView(buf)
   const str = (o: number, x: string) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
@@ -170,23 +193,17 @@ function playBackup(): void {
 const RESUME_WAIT_MS = 300
 
 function playTones(a: AudioContext): void {
-  const start = a.currentTime + 0.05
-  ;[0, 0.22].forEach((offset, i) => {
-    const osc = a.createOscillator()
-    const gain = a.createGain()
-    osc.type = 'sine'
-    osc.frequency.value = i === 0 ? 880 : 1175
-    gain.gain.setValueAtTime(0.0001, start + offset)
-    gain.gain.exponentialRampToValueAtTime(0.25, start + offset + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.18)
-    osc.connect(gain).connect(a.destination)
-    osc.start(start + offset)
-    osc.stop(start + offset + 0.2)
-  })
+  const data = alarmSamples()
+  const buffer = a.createBuffer(1, data.length, RATE)
+  buffer.getChannelData(0).set(data)
+  const src = a.createBufferSource()
+  src.buffer = buffer
+  src.connect(a.destination)
+  src.start(a.currentTime + 0.05)
 }
 
 /**
- * Two short soft tones. Uses Web Audio only when it is running (or resumes
+ * The rest-end alarm (ALARM_NOTES). Uses Web Audio only when it is running (or resumes
  * within RESUME_WAIT_MS); otherwise plays the backup element. Never creates a
  * context here (that needs a tap) and never leaves tones queued on a stopped
  * context, so a later tap cannot set them off late.

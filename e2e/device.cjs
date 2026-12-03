@@ -56,11 +56,18 @@ async function startServer() {
           window.__ctx++
         }
       }
-      const orig = C.prototype.createOscillator
-      C.prototype.createOscillator = function () {
+      // One buffer source per alarm (Web Audio path).
+      const orig = C.prototype.createBufferSource
+      C.prototype.createBufferSource = function () {
         window.__osc++
         return orig.call(this)
       }
+    }
+    // Backup <audio> path: count unmuted plays only (muted ones are the unlock).
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      if (!this.muted) window.__osc++
+      return play.call(this)
     }
     window.__wl = { requested: 0, released: 0, sentinels: [] }
     Object.defineProperty(navigator, 'wakeLock', {
@@ -103,7 +110,7 @@ async function startServer() {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.clock.install({ time: new Date('2026-11-27T08:00:00-03:00') })
 
-  const tones = async () => (await page.evaluate(() => window.__osc)) / 2
+  const tones = async () => await page.evaluate(() => window.__osc)
   const card = (id) => page.locator(`[data-check="${id}"]`)
   const badge = (id) => card(id).locator('.badge').first().innerText()
   const lines = (id) => card(id).locator(`[data-testid="lines-${id}"]`).innerText()
