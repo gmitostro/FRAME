@@ -88,7 +88,9 @@ export const ALARM_NOTES: { at: number; freq: number; len: number }[] = [0, 0.75
   { at: round + 0.2, freq: 1760, len: 0.3 },
 ])
 export const ALARM_SECONDS = 2.1
-const PEAK = 0.9
+// 04/12/2026: 0.9 was too loud in real use; 0.55 is about 40% lower, same
+// sound and length.
+const PEAK = 0.55
 
 let samples: Float32Array | null = null
 
