@@ -386,6 +386,7 @@ export const ptBR = {
     exportProgramNote: 'Arquivo JSON só com os treinos, sem histórico. Serve para editar fora do app ou guardar versões.',
     importProgram: 'Importar ficha',
     loadBundled: 'Recarregar ficha FRFB V1',
+    loadBundledV2: 'Carregar ficha FRFB V2.3',
     importConfirm: 'Substituir os treinos atuais por "{name}" ({n} treinos)? O histórico de treinos não é afetado.',
     importDone: 'Ficha "{name}" carregada.',
     programExported: 'Ficha exportada.',

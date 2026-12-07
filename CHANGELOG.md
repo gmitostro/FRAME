@@ -13,6 +13,8 @@
 - Sound after returning from the background. On the iPhone (iOS 18.7) the audio context could report "running" after the app came back while playing nothing (2 of 3 device-check runs on 27/11/2026). The app now closes the audio context on every return and the next tap creates a fresh one. The device check records the state found before the reset.
 
 ### Added
+- FRFB V2.3 program (Mon/Tue/Thu/Fri, 5–9 reps, machines), built with the user (DECISION_LOG T-004) and loadable under Ajustes › Programa › "Carregar ficha FRFB V2.3". FRFB V1 stays available; history is not changed.
+- Library rows (exercise seed version 2): single-arm machine lateral raise (unilateral), incline machine press, incline machine fly, Kelso shrug, Kenan flaps, Toosa curl.
 - Rest between sides on unilateral exercises: a "Lado 1 feito: descansar" button above "Concluir série" starts the prescribed rest (dock label "Entre lados"); the main button becomes "Lado 2 feito: concluir série N", logs the set once (reps per side, as before) and starts the normal rest. Tapping "Lado 1 feito" again undoes it. Stored as optional `SessionExercise.side1DoneAt` and `RestTimerState.betweenSides`; no program (ficha) or history change. 6 unit tests and `e2e/unilateral.cjs`.
 - Backup reminder on Início when finished workouts are not in any backup and the last one is 7+ days old (or there was never one), with an "Exportar backup agora" shortcut.
 - Ajustes › Dados shows the last backup date and how many workouts came after it.

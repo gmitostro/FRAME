@@ -16,7 +16,7 @@ import type {
  * Bump EXERCISE_SEED_VERSION when adding rows: new ids are inserted on
  * startup and existing rows (possibly edited by the user) are left alone.
  */
-export const EXERCISE_SEED_VERSION = 1
+export const EXERCISE_SEED_VERSION = 2
 
 type Row = [
   id: string,
@@ -130,6 +130,14 @@ const ROWS: Row[] = [
   ['elevacao-pernas-paralela', 'Elevação de pernas na paralela', "Captain's chair leg raise", 'abs', [], 'bodyweight', 'coreFlexion', 'isolation', 'lightIsolation', 2.5],
   ['abdominal-supra', 'Abdominal supra', 'Crunch', 'abs', [], 'bodyweight', 'coreFlexion', 'isolation', 'lightIsolation', 2.5],
   ['roda-abdominal', 'Roda abdominal', 'Ab wheel rollout', 'abs', [], 'other', 'antiExtension', 'isolation', 'lightIsolation', 2.5],
+
+  // v2 (FRFB V2.3)
+  ['elevacao-lateral-maquina-unilateral', 'Elevação lateral na máquina unilateral', 'Single-arm machine lateral raise', 'lateralDelts', [], 'machine', 'shoulderAbduction', 'isolation', 'lightIsolation', 2.5],
+  ['supino-inclinado-maquina', 'Supino inclinado na máquina', 'Incline machine chest press', 'chest', ['frontDelts', 'triceps'], 'machine', 'horizontalPush', 'compound', 'moderateCompound', 2.5],
+  ['crucifixo-inclinado-maquina', 'Crucifixo inclinado na máquina', 'Incline machine fly', 'chest', ['frontDelts'], 'machine', 'fly', 'isolation', 'isolation', 2.5],
+  ['kelso-shrug', 'Kelso shrug', 'Kelso shrug', 'upperBack', ['traps', 'rearDelts'], 'machine', 'shrug', 'isolation', 'isolation', 2.5],
+  ['kenan-flaps', 'Kenan flaps', 'Kenan flaps', 'lats', [], 'cable', 'shoulderExtension', 'isolation', 'isolation', 2.5],
+  ['toosa-curl', 'Toosa curl (rosca 45° no banco Scott)', 'Toosa curl', 'biceps', [], 'other', 'elbowFlexion', 'isolation', 'isolation', 2],
 ]
 
 export function seedExercises(now: number): Exercise[] {

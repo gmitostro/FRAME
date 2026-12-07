@@ -136,3 +136,18 @@ Nada foi removido. Medição antes e depois em `TESTING.md`.
 - **Compromisso:** tolerância 0 seria mais conservadora, mas tenderia a travar a progressão quando a última série sai com RIR 1 em vez de 2.
 - **Aprovação:** pendente da sua revisão (configurável em Ajustes).
 - **Avaliação:** após 6–8 semanas de uso, comparar sugestões aceitas e rejeitadas com a evolução de carga e repetições.
+
+### T-004 · 07/12/2026 · FRFB V2.3
+- **Anterior:** FRFB V1 (seg–qui, faixas 6–15, pesos livres nos supinos e no terra romeno).
+- **Proposta, construída com o usuário:**
+  - dias seg, ter, qui e sex (quarta livre);
+  - todos os exercícios em 5–9 reps, por preferência do usuário; a hipertrofia ocorre em várias faixas de carga quando a série termina perto da falha [STR-06, STR-25];
+  - máquinas no lugar de pesos livres, para economizar tempo, sem diferença de resultado [STR-06];
+  - crucifixo invertido removido; o deltoide posterior fica com o trabalho indireto das puxadas e remadas;
+  - escolhas do usuário: kelso shrug (no lugar da remada máquina), kenan flaps (no lugar da puxada unilateral), toosa curl (no lugar da rosca bayesian), crucifixo inclinado na máquina;
+  - mesa flexora no lugar do terra romeno. **Compromisso:** neste bloco não há movimento de dobradiça do quadril, que é recomendado semanalmente [STR-11];
+  - myo-reps na elevação lateral de quinta. O protocolo não tem números na base de evidências (julgamento); registra-se só a série de ativação.
+- **Volume semanal direto:** deltoide lateral 6, bíceps 6, tríceps 6, peito 8, dorsais 7 (+ remada baixa e kelso como costas altas), posteriores 5.
+- **Plano de progressão:** um passo a cada ~2 semanas, se a dor muscular passar e a performance subir: elevação lateral de segunda 3→4; myo-reps também no kenan; puxada neutra 2→3; tríceps overhead 2→3 se o cotovelo estiver tranquilo.
+- **Aprovação:** usuário, 07/12/2026. Carregada em Ajustes → Programa → "Carregar ficha FRFB V2.3"; a V1 continua disponível e o histórico não muda.
+- **Avaliação:** após 4–6 semanas, com dados reais de carga e repetições.

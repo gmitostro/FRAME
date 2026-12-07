@@ -11,6 +11,7 @@ import { backupStatus } from '../../domain/backup'
 import { updateSettings } from '../../data/repo'
 import { applyProgram, exportProgram, programFileName, validateProgram, type ProgramFile } from '../../data/program'
 import { FRFB_V1 } from '../../data/seed/frfb-v1'
+import { FRFB_V2 } from '../../data/seed/frfb-v2'
 import { db } from '../../data/db'
 import { useProgram } from '../../app/hooks'
 import { MUSCLE_GROUPS, REST_PROFILES, type MuscleGroup, type Settings } from '../../domain/types'
@@ -220,6 +221,9 @@ export function SettingsPage() {
           <FileUp size={18} /> {t('settings.importProgram')}
         </button>
         <input ref={programFileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onProgramFile(e.target.files?.[0])} />
+        <button className="btn btn-block" onClick={() => setPendingProgram(FRFB_V2)}>
+          <RotateCcw size={18} /> {t('settings.loadBundledV2')}
+        </button>
         <button className="btn btn-ghost btn-block" onClick={() => setPendingProgram(FRFB_V1)}>
           <RotateCcw size={18} /> {t('settings.loadBundled')}
         </button>

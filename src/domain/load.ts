@@ -13,6 +13,7 @@ export const LIBRARY_LOAD_OVERRIDES: Record<string, Partial<LoadProfile>> = {
   'rosca-concentrada': { unilateral: true },
   'rosca-alternada': { unilateral: true },
   'elevacao-lateral-polia': { unilateral: true },
+  'elevacao-lateral-maquina-unilateral': { unilateral: true },
   'agachamento-bulgaro': { unilateral: true },
   afundo: { unilateral: true },
   'roda-abdominal': { loadType: 'none' },
