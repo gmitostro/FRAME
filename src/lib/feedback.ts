@@ -35,10 +35,23 @@ export function resetAudio(): void {
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !ctx) return
+    if (document.visibilityState !== 'visible') {
+      // Leaving: drop any alarm still waiting to play (see stopStaleAlarm).
+      stopStaleAlarm()
+      return
+    }
+    // Back on screen: an alarm that iOS held back while hidden must not
+    // start now. RestWatcher decides afresh whether this return deserves one.
+    stopStaleAlarm()
+    if (!ctx) return
     stateAtReturn = ctx.state
     resetAudio()
   })
+}
+
+/** Whether the page is on screen (true when there is no document, as in tests of pure code). */
+function onScreen(): boolean {
+  return typeof document === 'undefined' || document.visibilityState === 'visible'
 }
 
 /** Audio state found on the last return from the background, before the reset. */
@@ -179,9 +192,37 @@ function primeBackup(): void {
   }
 }
 
+// Bug 07/12/2026 (iPhone): the alarm played when the user opened the app.
+// The rest ended while the app was in the background; iOS did not refuse the
+// alarm's play() but held it back, and let it out when the app came back on
+// screen, long after the rest. Now nothing is played while the page is
+// hidden, a pending fallback is cancelled on leaving, and on return any
+// alarm not asked for in the last moments is stopped.
+
+let lastAlarmAt = 0
+let pendingFallback: number | undefined
+
+/** Stops a held-back or late alarm on the backup element. */
+function stopStaleAlarm(): void {
+  if (pendingFallback !== undefined) {
+    window.clearTimeout(pendingFallback)
+    pendingFallback = undefined
+  }
+  if (!backup) return
+  if (Date.now() - lastAlarmAt < 500) return
+  try {
+    backup.pause()
+    backup.currentTime = 0
+  } catch {
+    // ignore
+  }
+}
+
 function playBackup(): void {
+  if (!onScreen()) return
   const el = backupElement()
   if (!el) return
+  lastAlarmAt = Date.now()
   try {
     el.muted = false
     el.currentTime = 0
@@ -211,6 +252,8 @@ function playTones(a: AudioContext): void {
  * context, so a later tap cannot set them off late.
  */
 export function playRestEndSound(): void {
+  // Hidden page: iOS would hold the sound back and play it on return.
+  if (!onScreen()) return
   try {
     const a = ctx
     if (a && a.state === 'running') {
@@ -223,16 +266,19 @@ export function playRestEndSound(): void {
     }
     let settled = false
     const fallback = window.setTimeout(() => {
+      if (pendingFallback === fallback) pendingFallback = undefined
       if (settled) return
       settled = true
       playBackup()
     }, RESUME_WAIT_MS)
+    pendingFallback = fallback
     void a
       .resume()
       .then(() => {
-        if (settled || ctx !== a || a.state !== 'running') return
+        if (settled || ctx !== a || a.state !== 'running' || !onScreen()) return
         settled = true
         window.clearTimeout(fallback)
+        if (pendingFallback === fallback) pendingFallback = undefined
         playTones(a)
       })
       .catch(() => {})

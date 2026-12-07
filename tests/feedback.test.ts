@@ -13,6 +13,7 @@ type Ctx = {
 let contexts: Ctx[] = []
 let elementPlays = 0
 let elementMutedPlays = 0
+let elementPauses = 0
 
 class FakeContext {
   c: Ctx
@@ -52,7 +53,7 @@ class FakeAudio {
     else elementPlays++
     return Promise.resolve()
   }
-  pause() {}
+  pause() { elementPauses++ }
 }
 
 let docListeners: Record<string, (() => void)[]> = {}
@@ -68,7 +69,9 @@ beforeEach(() => {
   contexts = []
   elementPlays = 0
   elementMutedPlays = 0
+  elementPauses = 0
   docListeners = {}
+  doc.visibilityState = 'visible'
   vi.stubGlobal('window', {
     AudioContext: FakeContext,
     setTimeout: (fn: () => void, ms?: number) => globalThis.setTimeout(fn, ms),
@@ -151,5 +154,63 @@ describe('rest-end sound', () => {
     await flush()
     expect(contexts[0].oscillators).toBe(1)
     expect(elementPlays).toBe(0)
+  })
+
+  it('bug 07/12: rest ends while the app is hidden -> nothing is played (iOS would play it on reopening)', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    doc.visibilityState = 'hidden'
+    docListeners.visibilitychange.forEach((fn) => fn())
+    f.playRestEndSound()
+    await flush()
+    expect(contexts[0].oscillators).toBe(0)
+    expect(elementPlays).toBe(0)
+  })
+
+  it('bug 07/12: a fallback waiting when the app is hidden is cancelled', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    contexts[0].state = 'interrupted'
+    contexts[0].allowResume = false
+    vi.useFakeTimers()
+    f.playRestEndSound()
+    doc.visibilityState = 'hidden'
+    docListeners.visibilitychange.forEach((fn) => fn())
+    vi.advanceTimersByTime(1000)
+    expect(elementPlays).toBe(0)
+  })
+
+  it('bug 07/12: on return to the screen a held-back alarm is stopped', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    docListeners.visibilitychange.forEach((fn) => fn()) // context closed
+    vi.useFakeTimers()
+    vi.setSystemTime(10_000)
+    f.playRestEndSound() // backup element asked to play
+    expect(elementPlays).toBe(1)
+    const before = elementPauses
+    vi.setSystemTime(70_000) // app reopened a minute later
+    doc.visibilityState = 'hidden'
+    docListeners.visibilitychange.forEach((fn) => fn())
+    doc.visibilityState = 'visible'
+    docListeners.visibilitychange.forEach((fn) => fn())
+    expect(elementPauses).toBeGreaterThan(before)
+  })
+
+  it('an alarm asked for right on return is not stopped by the return itself', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    vi.useFakeTimers()
+    vi.setSystemTime(10_000)
+    docListeners.visibilitychange.forEach((fn) => fn())
+    f.playRestEndSound()
+    const before = elementPauses
+    docListeners.visibilitychange.forEach((fn) => fn())
+    expect(elementPauses).toBe(before)
+    expect(elementPlays).toBe(1)
   })
 })

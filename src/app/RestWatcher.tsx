@@ -57,6 +57,10 @@ export function RestWatcher() {
 
     const fire = () => {
       if (done) return
+      // Hidden (screen locked, app in background): play nothing now. iOS would
+      // hold the sound back and play it when the app is opened again (bug
+      // 07/12/2026). The return to the screen calls fire again and decides.
+      if (document.visibilityState !== 'visible') return
       const remaining = T.remainingMs(timer, Date.now())
       if (remaining > 0) {
         schedule()
