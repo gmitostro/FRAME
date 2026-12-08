@@ -87,6 +87,7 @@ describe('FRFB V2.3 alternatives', () => {
     expect(GYM_ALTERNATIVES).toEqual({
       'elevacao-lateral-maquina-unilateral': { fire: 'elevacao-lateral-polia' },
       'crucifixo-inclinado-maquina': { skyfit: 'crossover' },
+      pendulo: { skyfit: 'agachamento-hack' },
     })
     expect(validateProgram(JSON.stringify(FRFB_V2), libIds).ok).toBe(true)
   })
@@ -117,5 +118,18 @@ describe('FRFB V2.3 alternatives', () => {
     expect(after.exercises[0]).toMatchObject({ exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 3, alternatives: { fire: 'elevacao-lateral-polia' } })
     expect(after.exercises[2].alternatives).toEqual({})
     expect(await applyGymAlternativeDefaults(db)).toBe(0)
+  })
+
+  it('gives the pendulum (swapped in by the user) the hack squat at SKY FIT', async () => {
+    await applyProgram(FRFB_V2, db)
+    const program = await R.getActiveProgram(db)
+    const fbA = (await R.listTemplates(program!.id, db))[1]
+    const hack = fbA.exercises.find((e) => e.exerciseId === 'agachamento-hack')!
+    await R.updateTemplateExercise(fbA.id, hack.id, { exerciseId: 'pendulo' }, db)
+    expect(await applyGymAlternativeDefaults(db)).toBe(1)
+    const pend = (await db.templates.get(fbA.id))!.exercises.find((e) => e.exerciseId === 'pendulo')!
+    expect(pend.alternatives).toEqual({ skyfit: 'agachamento-hack' })
+    const s = await R.startSession(fbA.id, 'skyfit', db)
+    expect(s.exercises.find((e) => e.substitutedFor?.exerciseId === 'pendulo')?.exerciseId).toBe('agachamento-hack')
   })
 })

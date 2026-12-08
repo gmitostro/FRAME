@@ -82,6 +82,9 @@ export const FRFB_V2: ProgramFile = {
  * Gym alternatives of FRFB V2.3, by planned exercise. Also applied once to
  * an already loaded V2.3 (data/gyms.ts), so nothing has to be reloaded.
  */
-export const GYM_ALTERNATIVES: Record<string, Record<string, string>> = Object.fromEntries(
-  FRFB_V2.workouts.flatMap((w) => w.exercises.filter((e) => e.alternatives).map((e) => [e.exerciseId, e.alternatives!])),
-)
+export const GYM_ALTERNATIVES: Record<string, Record<string, string>> = {
+  ...Object.fromEntries(FRFB_V2.workouts.flatMap((w) => w.exercises.filter((e) => e.alternatives).map((e) => [e.exerciseId, e.alternatives!]))),
+  // The user swapped the hack squat for the pendulum in the app (pendulum
+  // arrived at FIRE, early 12/2026); SKY FIT has no pendulum, only the hack.
+  pendulo: { skyfit: 'agachamento-hack' },
+}
