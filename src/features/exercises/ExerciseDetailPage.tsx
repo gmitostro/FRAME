@@ -90,7 +90,10 @@ export function ExerciseDetailPage() {
           <div className="list">
             {history.slice(0, 30).map((h) => (
               <Link key={h.sessionId} to={`/historico/${h.sessionId}`} className="list-row">
-                <span className="num faint small" style={{ minWidth: 86 }}>{formatDate(h.date)}</span>
+                <span className="num faint small stack" style={{ minWidth: 86, gap: 0 }}>
+                  {formatDate(h.date)}
+                  {h.gymName && <span className="xs">{h.gymName}</span>}
+                </span>
                 <span className="grow num small">
                   {h.working.map((x) => `${formatNumber(x.weightKg)} × ${x.reps}`).join(' · ') || '—'}
                 </span>

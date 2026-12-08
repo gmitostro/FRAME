@@ -84,6 +84,7 @@ async function finish(page) {
 
       // Session 1: first exercise of Full Body A at the top of the range (2 warm-ups + 3 × 8 @ 30 kg, RIR 2)
       await page.getByRole('button', { name: 'Iniciar treino' }).click()
+      await page.getByRole('button', { name: /^FIRE/ }).click() // academia
       await page.locator('.logger-submit').waitFor()
       for (let i = 0; i < 2; i++) await logAndWait(page)
       for (let i = 0; i < 3; i++) {
@@ -133,6 +134,7 @@ async function finish(page) {
       await page.clock.fastForward(24 * 3600 * 1000 * 7) // a week later, same weekday
       await page.reload()
       await page.getByRole('button', { name: 'Iniciar treino' }).click()
+      await page.getByRole('button', { name: /^FIRE/ }).click() // academia
       await page.locator('.suggest.up').waitFor()
       await page.waitForTimeout(400)
       const initial = await measure(page)
@@ -182,6 +184,7 @@ async function finish(page) {
       page.on('pageerror', (e) => errors.push(String(e)))
       await page.goto(BASE)
       await page.getByRole('button', { name: 'Iniciar treino' }).click()
+      await page.getByRole('button', { name: /^FIRE/ }).click() // academia
       await logAndWait(page)
       await logAndWait(page)
       await logAndWait(page)

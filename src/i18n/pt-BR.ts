@@ -127,6 +127,17 @@ export const ptBR = {
     suggested: 'Sugestões (mesmo músculo e movimento)',
     others: 'Outros exercícios',
   },
+  gym: {
+    pickTitle: 'Em qual academia você está?',
+    noSwaps: 'Ficha como está',
+    swap: '{to} no lugar de {from}',
+    alternativesLabel: 'Se faltar o aparelho',
+    alternativeAt: 'Na {gym}',
+    alternativeNone: 'Mesmo exercício',
+    alternativePick: 'Alternativa na {gym}',
+    alternativeNote: 'A carga de cada academia fica separada, mesmo no mesmo exercício.',
+    sessionAt: 'Academia: {gym}',
+  },
   workout: {
     exerciseOf: 'Exercício {i} de {n}',
     prescription: '{sets} × {reps} · RIR {rir}',

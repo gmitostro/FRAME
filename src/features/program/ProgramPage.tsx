@@ -5,13 +5,14 @@ import { PageHeader } from '../../components/PageHeader'
 import { createTemplate } from '../../data/repo'
 import { durationStatus } from '../../domain/duration'
 import { formatDuration, t, weekdayLong } from '../../i18n'
-import { exercisesLabel, templateEstimate, templateSetCount, useSafe, useStartWorkout } from '../shared'
+import { exercisesLabel, templateEstimate, templateSetCount, useSafe } from '../shared'
+import { useStartWorkout } from '../workout/StartWorkout'
 
 export function ProgramPage() {
   const data = useProgram()
   const exMap = useExerciseMap()
   const settings = useSettings()
-  const start = useStartWorkout()
+  const { start, sheet: startSheet } = useStartWorkout()
   const safe = useSafe()
   const navigate = useNavigate()
   if (!data || !exMap || !settings) return null
@@ -50,7 +51,7 @@ export function ProgramPage() {
               <div className="row">
                 <Link to={`/treinos/${tpl.id}`} className="btn btn-sm grow">{t('common.edit')}</Link>
                 {tpl.exercises.length > 0 && (
-                  <button className="btn btn-sm btn-primary grow" onClick={() => start(tpl.id)}>
+                  <button className="btn btn-sm btn-primary grow" onClick={() => start(tpl)}>
                     <Play size={16} /> {t('program.start')}
                   </button>
                 )}
@@ -72,6 +73,7 @@ export function ProgramPage() {
           <Plus size={18} /> {t('program.newWorkout')}
         </button>
       )}
+      {startSheet}
     </div>
   )
 }

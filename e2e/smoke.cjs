@@ -112,6 +112,7 @@ async function startServer() {
     await page.getByRole('button', { name: 'Voltar' }).click()
     const testCard = () => page.locator('article', { has: page.locator('.card-title', { hasText: /^Novo treino$/ }) })
     await testCard().getByRole('button', { name: 'Iniciar' }).click()
+    await page.getByRole('button', { name: /^FIRE/ }).click() // academia
     await page.waitForURL(/#\/treino$/)
     await page.locator('.wk-name', { hasText: 'Supino reto com barra' }).waitFor()
     await page.getByText('Primeira vez neste exercício.').waitFor()
@@ -223,6 +224,7 @@ async function startServer() {
     // ---- Progression suggestion on next session ----
     await page.getByRole('link', { name: 'Treinos' }).click()
     await testCard().getByRole('button', { name: 'Iniciar' }).click()
+    await page.getByRole('button', { name: /^FIRE/ }).click() // academia
     await page.locator('.suggest.up').waitFor()
     const sug = await page.locator('.suggest.up').innerText()
     assert(sug.includes('82,5 kg'), `double progression suggests 82,5 kg, got: ${sug}`)

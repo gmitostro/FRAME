@@ -12,6 +12,9 @@ import type { ProgramFile } from '../program'
  * - Seated leg curl replaces the Romanian deadlift (user choice; no hinge
  *   pattern this block, see T-004).
  * - Myo-reps on Thursday's lateral raise: logged as the activation set only.
+ *
+ * Gym alternatives (user, 08/12/2026): FIRE has no single-arm lateral raise
+ * machine; SKY FIT has no incline fly machine. See GYM_ALTERNATIVES.
  */
 const MYO =
   'Myo-reps na última série: ativação perto da falha (RIR ~1), depois 2–3 mini-séries de poucas reps com pausas de algumas respirações. Registre só a ativação; anote as mini-séries aqui.'
@@ -27,9 +30,9 @@ export const FRFB_V2: ProgramFile = {
       weekday: 1,
       notes: 'Ênfase: deltoide lateral, dorsais e bíceps. Todos os exercícios em 5–9 reps.',
       exercises: [
-        { exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 3, warmupSets: 1, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'Prioridade. Descanso de 2:00 após os dois lados.' },
+        { exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 3, warmupSets: 1, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'Prioridade. Descanso de 2:00 após os dois lados.', alternatives: { fire: 'elevacao-lateral-polia' } },
         { exerciseId: 'puxada-neutra', workingSets: 2, warmupSets: 2, repMin: 5, repMax: 9, rirTarget: 2, restSec: 180, notes: 'Descanso 2:30–3:00.' },
-        { exerciseId: 'crucifixo-inclinado-maquina', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2.' },
+        { exerciseId: 'crucifixo-inclinado-maquina', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Na polia: de baixo para cima.', alternatives: { skyfit: 'crossover' } },
         { exerciseId: 'kelso-shrug', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Trapézio médio e parte alta das costas.' },
         { exerciseId: 'rosca-scott', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120 },
         { exerciseId: 'abdominal-polia', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 90 },
@@ -74,3 +77,11 @@ export const FRFB_V2: ProgramFile = {
     },
   ],
 }
+
+/**
+ * Gym alternatives of FRFB V2.3, by planned exercise. Also applied once to
+ * an already loaded V2.3 (data/gyms.ts), so nothing has to be reloaded.
+ */
+export const GYM_ALTERNATIVES: Record<string, Record<string, string>> = Object.fromEntries(
+  FRFB_V2.workouts.flatMap((w) => w.exercises.filter((e) => e.alternatives).map((e) => [e.exerciseId, e.alternatives!])),
+)

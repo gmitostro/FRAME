@@ -3,6 +3,7 @@ import { loadProfile } from './load'
 import * as T from './timer'
 import type {
   Exercise,
+  Gym,
   RirSource,
   SessionExercise,
   SetKind,
@@ -25,13 +26,19 @@ export function buildSession(
   settings: Pick<Settings, 'restProfiles' | 'minRestSec'>,
   now: number,
   newId: IdFn,
+  gym?: Gym | null,
 ): WorkoutSession {
   const exercises: SessionExercise[] = template.exercises.map((te) => {
-    const ex = lookup(te.exerciseId)
+    const original = lookup(te.exerciseId)
+    // At a gym without the equipment, the planned alternative takes its place.
+    const altId = gym ? te.alternatives?.[gym.id] : undefined
+    const alt = altId && altId !== te.exerciseId ? lookup(altId) : undefined
+    const ex = alt ?? original
     return {
       id: newId(),
-      exerciseId: te.exerciseId,
+      exerciseId: ex?.id ?? te.exerciseId,
       name: ex?.namePt ?? '—',
+      ...(alt ? { substitutedFor: { exerciseId: te.exerciseId, name: original?.namePt ?? '—' } } : {}),
       loadProfile: ex ? loadProfile(ex) : undefined,
       prescription: {
         workingSets: te.workingSets,
@@ -49,6 +56,7 @@ export function buildSession(
   return {
     id: newId(),
     programId: template.programId,
+    ...(gym ? { gymId: gym.id, gymName: gym.name } : {}),
     templateId: template.id,
     templateName: template.name,
     status: 'active',

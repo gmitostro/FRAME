@@ -71,7 +71,7 @@ describe('program import and export', () => {
   it('replaces workouts without touching history, and round-trips with custom exercises', async () => {
     const program = await R.getActiveProgram(db)
     const tpl = (await R.listTemplates(program!.id, db))[0]
-    const session = await R.startSession(tpl.id, db)
+    const session = await R.startSession(tpl.id, null, db)
     await R.mutateSession(session.id, (s, now) => S.finishSession(S.addSet(s, 0, { kind: 'working', weightKg: 20, reps: 12, rir: 1 }, now, newId, { warmupStartsTimer: false }), now), db)
 
     const custom = await R.createExercise({ namePt: 'Minha remada', primaryMuscle: 'lats', secondaryMuscles: [], equipment: 'cable', pattern: 'horizontalPull', category: 'compound', restProfile: 'moderateCompound', loadStepKg: 2.5, lowerBody: false }, db)

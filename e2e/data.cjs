@@ -123,6 +123,7 @@ async function startServer() {
     }
     await page.getByRole('button', { name: 'Voltar' }).click()
     await page.locator('article', { has: page.locator('.card-title', { hasText: /^Novo treino$/ }) }).getByRole('button', { name: 'Iniciar' }).click()
+    await page.getByRole('button', { name: /^FIRE/ }).click() // academia
     await page.locator('.wk-name', { hasText: 'Remada unilateral com halter' }).waitFor()
 
     // Remada: per dumbbell, per side

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowUp, Clock, Plus, StickyNote, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Clock, Plus, StickyNote, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useSettings } from '../../app/hooks'
@@ -9,7 +9,7 @@ import { Stepper } from '../../components/Stepper'
 import { db } from '../../data/db'
 import * as R from '../../data/repo'
 import { durationStatus, estimateExercise, resolveRestSec } from '../../domain/duration'
-import type { Exercise, Settings, TemplateExercise, WorkoutTemplate } from '../../domain/types'
+import type { Exercise, Gym, Settings, TemplateExercise, WorkoutTemplate } from '../../domain/types'
 import { WEEK_ORDER } from '../../domain/week'
 import { formatDuration, formatRest, muscleLabel, t, weekdayShort } from '../../i18n'
 import { ExercisePicker } from '../exercises/ExercisePicker'
@@ -101,6 +101,7 @@ export function WorkoutEditorPage() {
             index={i}
             count={tpl.exercises.length}
             exercise={exMap.get(te.exerciseId)}
+            exMap={exMap}
             settings={settings}
             onChange={(patch) => safe(() => R.updateTemplateExercise(tpl.id, te.id, patch))}
             onMove={(d) => safe(() => R.moveTemplateExercise(tpl.id, te.id, d))}
@@ -188,13 +189,14 @@ interface CardProps {
   index: number
   count: number
   exercise: Exercise | undefined
+  exMap: Map<string, Exercise>
   settings: Settings
   onChange: (patch: Partial<Omit<TemplateExercise, 'id'>>) => void
   onMove: (d: -1 | 1) => void
   onRemove: () => void
 }
 
-function TemplateExerciseCard({ te, index, count, exercise, settings, onChange, onMove, onRemove }: CardProps) {
+function TemplateExerciseCard({ te, index, count, exercise, exMap, settings, onChange, onMove, onRemove }: CardProps) {
   const [showNotes, setShowNotes] = useState(Boolean(te.notes))
   const profileRest = Math.max(settings.minRestSec, exercise ? settings.restProfiles[exercise.restProfile] : settings.restProfiles.isolation)
   const rest = resolveRestSec(te, exercise?.restProfile, settings)
@@ -266,6 +268,8 @@ function TemplateExerciseCard({ te, index, count, exercise, settings, onChange, 
         <span className="field-note">{te.restSec === null ? t('program.restDefault', { time: formatRest(profileRest) }) : t('program.restCustom')}</span>
       </div>
 
+      {settings.gyms.length >= 2 && <GymAlternatives te={te} exercise={exercise} exMap={exMap} gyms={settings.gyms} onChange={(alternatives) => onChange({ alternatives })} />}
+
       {showNotes ? (
         <NotesField key={te.notes ?? ''} label={t('program.exerciseNotes')} value={te.notes ?? ''} onSave={(v) => onChange({ notes: v })} />
       ) : (
@@ -274,5 +278,61 @@ function TemplateExerciseCard({ te, index, count, exercise, settings, onChange, 
         </button>
       )}
     </article>
+  )
+}
+
+/** Per gym: the exercise to do there instead, when the gym lacks the equipment. */
+function GymAlternatives({
+  te,
+  exercise,
+  exMap,
+  gyms,
+  onChange,
+}: {
+  te: TemplateExercise
+  exercise: Exercise | undefined
+  exMap: Map<string, Exercise>
+  gyms: Gym[]
+  onChange: (alternatives: Record<string, string>) => void
+}) {
+  const [picking, setPicking] = useState<Gym | null>(null)
+  const alts = te.alternatives ?? {}
+  const set = (gymId: string, exerciseId: string | null) => {
+    const next = { ...alts }
+    if (exerciseId && exerciseId !== te.exerciseId) next[gymId] = exerciseId
+    else delete next[gymId]
+    onChange(next)
+  }
+  return (
+    <div className="field">
+      <span className="field-label">{t('gym.alternativesLabel')}</span>
+      {gyms.map((g) => {
+        const alt = alts[g.id] ? exMap.get(alts[g.id]) : undefined
+        return (
+          <div key={g.id} className="row" style={{ gap: 6 }}>
+            <button className="btn btn-sm grow" style={{ justifyContent: 'space-between' }} onClick={() => setPicking(g)} aria-label={t('gym.alternativePick', { gym: g.name })}>
+              <span className="faint">{t('gym.alternativeAt', { gym: g.name })}</span>
+              <span style={{ fontWeight: alt ? 620 : 450 }}>{alt?.namePt ?? t('gym.alternativeNone')}</span>
+            </button>
+            {alt && (
+              <button className="btn btn-ghost btn-icon btn-sm" onClick={() => set(g.id, null)} aria-label={t('common.delete')}>
+                <X size={18} />
+              </button>
+            )}
+          </div>
+        )
+      })}
+      <span className="field-note">{t('gym.alternativeNote')}</span>
+      <ExercisePicker
+        open={picking !== null}
+        title={picking ? t('gym.alternativePick', { gym: picking.name }) : undefined}
+        suggestFor={exercise}
+        onClose={() => setPicking(null)}
+        onPick={(ex) => {
+          if (picking) set(picking.id, ex.id)
+          setPicking(null)
+        }}
+      />
+    </div>
   )
 }

@@ -23,7 +23,7 @@ export function SessionDetailPage() {
     <div className="page">
       <PageHeader
         title={session.templateName}
-        eyebrow={`${formatDate(session.startedAt)} · ${formatTime(session.startedAt)}`}
+        eyebrow={`${formatDate(session.startedAt)} · ${formatTime(session.startedAt)}${session.gymName ? ` · ${session.gymName}` : ''}`}
         back={true}
         actions={
           <button className="btn btn-ghost btn-icon" aria-label={t('history.deleteSession')} onClick={() => setConfirm(true)}>

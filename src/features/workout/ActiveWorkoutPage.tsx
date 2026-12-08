@@ -74,7 +74,7 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
   // to the exercise's current classification.
   const profile: LoadProfile = current?.loadProfile ?? (exercise ? loadProfile(exercise) : { loadType: 'external', loadBasis: 'total', unilateral: false, measure: 'reps' })
 
-  const last = useLiveQuery(async () => (current ? lastPerformance(current.exerciseId) : null), [current?.exerciseId])
+  const last = useLiveQuery(async () => (current ? lastPerformance(current.exerciseId, session.gymId) : null), [current?.exerciseId, session.gymId])
 
   const mutate = useCallback(
     async (fn: (s: WorkoutSession, now: number) => WorkoutSession) => {
@@ -491,7 +491,7 @@ function TopBar({ session, onMenu, onPause }: { session: WorkoutSession; onMenu:
         <ChevronDown size={24} />
       </Link>
       <div className="title">
-        <strong>{session.templateName}</strong>
+        <strong>{session.gymName ? `${session.templateName} · ${session.gymName}` : session.templateName}</strong>
         <span>
           {session.pausedAt ? t('workout.paused') : `${t('workout.elapsed')} ${formatClock(S.sessionElapsedMs(session, now))}`}
         </span>
