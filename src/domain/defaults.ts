@@ -1,4 +1,4 @@
-import type { DurationModel, RestProfileId, Settings } from './types'
+import type { DurationModel, Gym, RestProfileId, Settings } from './types'
 
 /** Rest profiles chosen by the user (seconds). All are configurable. */
 export const DEFAULT_REST_PROFILES: Record<RestProfileId, number> = {
@@ -22,6 +22,12 @@ export const DEFAULT_DURATION_MODEL: DurationModel = {
   generalWarmupMin: 5,
 }
 
+/** The user's two gyms (07/12/2026). Ids are stable; history refers to them. */
+export const DEFAULT_GYMS: Gym[] = [
+  { id: 'fire', name: 'FIRE' },
+  { id: 'skyfit', name: 'SKY FIT' },
+]
+
 export function defaultSettings(now = Date.now()): Settings {
   return {
     id: 'singleton',
@@ -39,6 +45,8 @@ export function defaultSettings(now = Date.now()): Settings {
       secondary: ['lateralDelts', 'lats'],
     },
     durationModel: { ...DEFAULT_DURATION_MODEL },
+    gyms: DEFAULT_GYMS.map((g) => ({ ...g })),
+    lastGymId: null,
     updatedAt: now,
   }
 }
@@ -53,6 +61,8 @@ export function withSettingsDefaults(stored: Partial<Settings> | undefined): Set
     restProfiles: { ...base.restProfiles, ...stored.restProfiles },
     priorities: { ...base.priorities, ...stored.priorities },
     durationModel: { ...base.durationModel, ...stored.durationModel },
+    gyms: Array.isArray(stored.gyms) && stored.gyms.length ? stored.gyms : base.gyms,
+    lastGymId: stored.lastGymId ?? null,
     id: 'singleton',
   }
 }

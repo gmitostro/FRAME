@@ -21,7 +21,7 @@ export function WorkoutSummaryPage() {
     if (!session) return []
     const previous = new Map<string, Array<{ date: number; working: SetLog[] }>>()
     for (const exId of session.exerciseIds) {
-      const history = await exerciseHistory(exId)
+      const history = await exerciseHistory(exId, session.gymId)
       previous.set(exId, history.filter((h) => h.sessionId !== session.id && h.date < session.startedAt))
     }
     return sessionRecords(session, previous)
@@ -44,7 +44,7 @@ export function WorkoutSummaryPage() {
         <BrandMark size={44} />
         <h1 className="wk-name">{t('workout.finishedTitle')}</h1>
         <p className="muted">{t('workout.finishedBody')}</p>
-        <p className="small faint">{session.templateName}</p>
+        <p className="small faint">{session.gymName ? `${session.templateName} · ${session.gymName}` : session.templateName}</p>
       </div>
       <div className="grid-2">
         <Stat label={t('workout.summaryDuration')} value={formatDuration(s.durationMs)} />

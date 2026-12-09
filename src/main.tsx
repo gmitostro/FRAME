@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { db, requestPersistentStorage, syncExerciseSeed } from './data/db'
+import { applyGymAlternativeDefaults } from './data/gyms'
 import { t } from './i18n'
 import { installViewportGuard } from './lib/viewport'
 import './styles/tokens.css'
@@ -36,6 +37,11 @@ async function boot() {
     await syncExerciseSeed()
   } catch (err) {
     console.error('[FRAME] exercise seed sync failed', err)
+  }
+  try {
+    await applyGymAlternativeDefaults()
+  } catch (err) {
+    console.error('[FRAME] gym alternatives failed', err)
   }
   void requestPersistentStorage()
   root.render(

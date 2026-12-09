@@ -150,6 +150,11 @@ export interface TemplateExercise {
   /** Overrides the exercise's rest profile when set (seconds). */
   restSec: number | null
   notes?: string
+  /**
+   * Exercise to do instead at a given gym, keyed by gym id (Settings.gyms),
+   * for when that gym lacks the equipment. The prescription stays the same.
+   */
+  alternatives?: Record<string, string>
 }
 
 export interface WorkoutTemplate {
@@ -242,9 +247,21 @@ export interface RestTimerState {
 
 export type SessionStatus = 'active' | 'completed' | 'discarded'
 
+/** A gym the user trains at. Load history is kept per gym. */
+export interface Gym {
+  id: string
+  name: string
+}
+
 export interface WorkoutSession {
   id: string
   programId: string | null
+  /**
+   * Gym where the session happened. Absent on sessions logged before gyms
+   * existed (unknown gym). Load references only come from the same gym.
+   */
+  gymId?: string
+  gymName?: string
   templateId: string | null
   templateName: string
   status: SessionStatus
@@ -290,5 +307,9 @@ export interface Settings {
   rirTolerance: number
   priorities: { primary: MuscleGroup[]; secondary: MuscleGroup[] }
   durationModel: DurationModel
+  /** Gyms the user trains at (two for now). Chosen when starting a workout. */
+  gyms: Gym[]
+  /** Gym picked last; offered first next time. */
+  lastGymId: string | null
   updatedAt: number
 }

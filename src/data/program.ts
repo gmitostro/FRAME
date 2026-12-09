@@ -72,6 +72,7 @@ function validExercise(e: unknown): e is ProgramExercise {
   if (!isInt(e.repMin, 1, 50) || !isInt(e.repMax, 1, 60) || (e.repMax as number) < (e.repMin as number)) return false
   if (!isInt(e.rirTarget, 0, 5)) return false
   if (!(e.restSec === null || isInt(e.restSec, 15, 600))) return false
+  if (e.alternatives !== undefined && !(isObj(e.alternatives) && Object.values(e.alternatives).every((v) => typeof v === 'string'))) return false
   return e.notes === undefined || typeof e.notes === 'string'
 }
 
@@ -97,6 +98,7 @@ export function validateProgram(input: string | unknown, libraryIds: Set<string>
     for (const e of w.exercises) {
       if (!validExercise(e)) return { ok: false, error: 'invalidWorkout', detail: w.name }
       if (!known.has(e.exerciseId)) return { ok: false, error: 'unknownExercise', detail: e.exerciseId }
+      for (const alt of Object.values(e.alternatives ?? {})) if (!known.has(alt)) return { ok: false, error: 'unknownExercise', detail: alt }
     }
   }
   return { ok: true, program: parsed as unknown as ProgramFile }
@@ -129,7 +131,7 @@ export async function exportProgram(database: FrameDB = db): Promise<ProgramFile
   const programs = await database.programs.toArray()
   const program = programs.find((p) => p.isActive) ?? programs[0]
   const templates = program ? (await database.templates.where('programId').equals(program.id).toArray()).sort((a, b) => a.order - b.order) : []
-  const ids = new Set(templates.flatMap((t) => t.exercises.map((e) => e.exerciseId)))
+  const ids = new Set(templates.flatMap((t) => t.exercises.flatMap((e) => [e.exerciseId, ...Object.values(e.alternatives ?? {})])))
   const customs = (await database.exercises.bulkGet([...ids])).filter((e): e is Exercise => !!e && e.isCustom)
   return {
     format: PROGRAM_FORMAT,

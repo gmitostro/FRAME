@@ -28,7 +28,7 @@ export function HistoryPage() {
                   <span className="num" style={{ fontWeight: 650, fontSize: 'var(--fs-lg)' }}>{String(d.getDate()).padStart(2, '0')}</span>
                 </span>
                 <span className="grow">
-                  <span className="title" style={{ display: 'block' }}>{s.templateName}</span>
+                  <span className="title" style={{ display: 'block' }}>{s.gymName ? `${s.templateName} · ${s.gymName}` : s.templateName}</span>
                   <span className="sub num">
                     {formatDate(s.startedAt)} {formatTime(s.startedAt)} · {formatDuration(sum.durationMs)} · {t('history.sets', { n: sum.workingSets })}
                   </span>

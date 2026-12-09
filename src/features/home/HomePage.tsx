@@ -16,7 +16,8 @@ import {
   weekdayLong,
   weekdayOnDay,
 } from '../../i18n'
-import { exercisesLabel, templateEstimate, templateMuscles, templateSetCount, useExportBackup, useStartWorkout } from '../shared'
+import { exercisesLabel, templateEstimate, templateMuscles, templateSetCount, useExportBackup } from '../shared'
+import { useStartWorkout } from '../workout/StartWorkout'
 
 export function HomePage() {
   const program = useProgram()
@@ -25,7 +26,7 @@ export function HomePage() {
   const active = useActiveSession()
   const sessions = useCompletedSessions()
   const now = useNow(30_000)
-  const start = useStartWorkout()
+  const { start, sheet: startSheet } = useStartWorkout()
   const navigate = useNavigate()
   const lastBackupAt = useLastBackupAt()
   const exportBackup = useExportBackup()
@@ -81,7 +82,7 @@ export function HomePage() {
       )}
 
       {!active && todayTpl && (
-        <TodayCard tpl={todayTpl} exMap={exMap} settings={settings} trainedToday={trainedToday} onStart={() => start(todayTpl.id)} onBuild={() => navigate(`/treinos/${todayTpl.id}`)} />
+        <TodayCard tpl={todayTpl} exMap={exMap} settings={settings} trainedToday={trainedToday} onStart={() => start(todayTpl)} onBuild={() => navigate(`/treinos/${todayTpl.id}`)} />
       )}
 
       {!active && !todayTpl && (
@@ -184,6 +185,7 @@ export function HomePage() {
           {t('home.otherWorkout')}
         </Link>
       )}
+      {startSheet}
     </div>
   )
 }

@@ -124,6 +124,7 @@ async function startServer() {
     await page.locator('article', { hasText: 'Rosca direta com barra' }).waitFor()
     await page.getByRole('button', { name: 'Voltar' }).click()
     await page.locator('article', { has: page.locator('.card-title', { hasText: /^Novo treino$/ }) }).getByRole('button', { name: 'Iniciar' }).click()
+    await page.getByRole('button', { name: /^FIRE/ }).click() // academia
     await page.locator('.logger-submit').waitFor()
     await until(async () => (await wl()).requested >= 1, 'wake lock requested')
 

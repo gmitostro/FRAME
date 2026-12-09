@@ -65,9 +65,9 @@ describe('live workout persistence', () => {
   it('persists every set, timer and status, and keeps history after template edits', async () => {
     const t = await frameA()
     await R.addTemplateExercise(t.id, 'supino-reto-barra', db)
-    const session = await R.startSession(t.id, db)
+    const session = await R.startSession(t.id, null, db)
     expect(session.exercises[0].prescription.restSec).toBe(180)
-    await expect(R.startSession(t.id, db)).rejects.toBeInstanceOf(R.ActiveSessionExistsError)
+    await expect(R.startSession(t.id, null, db)).rejects.toBeInstanceOf(R.ActiveSessionExistsError)
 
     await R.mutateSession(session.id, (s, now) => S.addSet(s, 0, { kind: 'warmup', weightKg: 40, reps: 8, rir: null }, now, newId, { warmupStartsTimer: false }), db)
     let stored = await R.getActiveSession(db)
@@ -91,7 +91,7 @@ describe('live workout persistence', () => {
     // Editing the template later does not change the recorded session.
     const te = (await db.templates.get(t.id))!.exercises[0]
     await R.updateTemplateExercise(t.id, te.id, { workingSets: 4 }, db)
-    const last = await R.lastPerformance('supino-reto-barra', db)
+    const last = await R.lastPerformance('supino-reto-barra', null, db)
     expect(last?.working.map((x) => x.reps)).toEqual([8, 7])
     expect(last?.warmup).toHaveLength(1)
     const done = await R.completedSessions(db)
@@ -101,7 +101,7 @@ describe('live workout persistence', () => {
   it('substitutes an exercise in place or after logged sets', async () => {
     const t = await frameA()
     await R.addTemplateExercise(t.id, 'rosca-direta-barra', db)
-    const session = await R.startSession(t.id, db)
+    const session = await R.startSession(t.id, null, db)
     const scott = (await db.exercises.get('rosca-scott'))!
     const settings = await R.getSettings(db)
     let s = await R.mutateSession(session.id, (x, now) => S.substituteExercise(x, 0, scott, now, newId, settings), db)
@@ -117,7 +117,7 @@ describe('live workout persistence', () => {
   it('excludes pauses from workout time and rest timer', async () => {
     const t = await frameA()
     await R.addTemplateExercise(t.id, 'rosca-direta-barra', db)
-    const base = await R.startSession(t.id, db)
+    const base = await R.startSession(t.id, null, db)
     const t0 = base.startedAt
     let s = S.addSet(base, 0, { kind: 'working', weightKg: 20, reps: 10, rir: 2 }, t0 + 60_000, newId, { warmupStartsTimer: false })
     s = S.pauseSession(s, t0 + 70_000)
@@ -132,7 +132,7 @@ describe('backup', () => {
   it('round-trips the whole database and rejects invalid files', async () => {
     const t = await frameA()
     await R.addTemplateExercise(t.id, 'rosca-direta-barra', db)
-    const session = await R.startSession(t.id, db)
+    const session = await R.startSession(t.id, null, db)
     await R.mutateSession(session.id, (s, now) => S.finishSession(S.addSet(s, 0, { kind: 'working', weightKg: 30, reps: 8, rir: 2 }, now, newId, { warmupStartsTimer: false }), now), db)
     const json = JSON.stringify(await createBackup(db))
 
@@ -142,7 +142,7 @@ describe('backup', () => {
     await db.sessions.clear()
     await restoreBackup(v.backup, db)
     expect(await db.sessions.count()).toBe(1)
-    expect((await R.lastPerformance('rosca-direta-barra', db))?.working[0].weightKg).toBe(30)
+    expect((await R.lastPerformance('rosca-direta-barra', null, db))?.working[0].weightKg).toBe(30)
 
     expect(validateBackup('not json')).toMatchObject({ ok: false, error: 'notJson' })
     expect(validateBackup('{"format":"x"}')).toMatchObject({ ok: false, error: 'wrongFormat' })
@@ -173,7 +173,7 @@ describe('v0.3 data foundation compatibility', () => {
   it('round-trips RIR origin and load snapshots through a backup', async () => {
     const t = await frameA()
     await R.addTemplateExercise(t.id, 'remada-unilateral', db)
-    const session = await R.startSession(t.id, db)
+    const session = await R.startSession(t.id, null, db)
     await R.mutateSession(session.id, (s, now) => S.finishSession(S.addSet(s, 0, { kind: 'working', weightKg: 30, reps: 10, rir: 2, rirSource: 'user' }, now, newId, { warmupStartsTimer: false }), now), db)
     const v = validateBackup(JSON.stringify(await createBackup(db)))
     expect(v.ok).toBe(true)
@@ -188,7 +188,7 @@ describe('v0.3 data foundation compatibility', () => {
   it('restores a pre-v0.3 backup (no RIR origin, no snapshots, no classification) and keeps working', async () => {
     const t = await frameA()
     await R.addTemplateExercise(t.id, 'remada-unilateral', db)
-    const session = await R.startSession(t.id, db)
+    const session = await R.startSession(t.id, null, db)
     await R.mutateSession(session.id, (s, now) => S.finishSession(S.addSet(s, 0, { kind: 'working', weightKg: 30, reps: 10, rir: 2, rirSource: 'default' }, now, newId, { warmupStartsTimer: false }), now), db)
     const backup = JSON.parse(JSON.stringify(await createBackup(db)))
     // strip every v0.3 field, as an older app would have written it
@@ -201,11 +201,11 @@ describe('v0.3 data foundation compatibility', () => {
     expect(v.ok).toBe(true)
     if (!v.ok) return
     await restoreBackup(v.backup, db)
-    const last = await R.lastPerformance('remada-unilateral', db)
+    const last = await R.lastPerformance('remada-unilateral', null, db)
     expect(last?.working[0]).toMatchObject({ weightKg: 30, reps: 10, rir: 2 })
     expect(last?.working[0].rirSource).toBeUndefined() // unknown, not invented
     // a new session after restore gets a snapshot from the library classification
-    const next = await R.startSession(t.id, db)
+    const next = await R.startSession(t.id, null, db)
     expect(next.exercises.at(-1)!.loadProfile).toMatchObject({ loadBasis: 'perDumbbell', unilateral: true })
   })
 })

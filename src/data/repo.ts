@@ -191,7 +191,7 @@ export async function getActiveSession(database: FrameDB = db): Promise<WorkoutS
   return database.sessions.where('status').equals('active').first()
 }
 
-export async function startSession(templateId: string, database: FrameDB = db): Promise<WorkoutSession> {
+export async function startSession(templateId: string, gymId: string | null = null, database: FrameDB = db): Promise<WorkoutSession> {
   return database.transaction('rw', [database.sessions, database.templates, database.exercises, database.settings], async () => {
     const active = await getActiveSession(database)
     if (active) throw new ActiveSessionExistsError(active.id)
@@ -199,8 +199,10 @@ export async function startSession(templateId: string, database: FrameDB = db): 
     if (!template) throw new NotFoundError('template')
     const map = await exerciseMap(database)
     const settings = await getSettings(database)
-    const session = S.buildSession(template, (id) => map.get(id), settings, Date.now(), newId)
+    const gym = settings.gyms.find((g) => g.id === gymId) ?? null
+    const session = S.buildSession(template, (id) => map.get(id), settings, Date.now(), newId, gym)
     await database.sessions.add(session)
+    if (gym && settings.lastGymId !== gym.id) await database.settings.put({ ...settings, lastGymId: gym.id, updatedAt: Date.now() })
     return session
   })
 }
@@ -228,25 +230,36 @@ export async function completedSessions(database: FrameDB = db): Promise<Workout
 export interface ExercisePerformance {
   sessionId: string
   date: number
+  /** Gym of the session, when known. */
+  gymName?: string
   working: SetLog[]
   warmup: SetLog[]
 }
 
-/** Every completed session's sets for one exercise, newest first. */
-export async function exerciseHistory(exerciseId: string, database: FrameDB = db): Promise<ExercisePerformance[]> {
+/**
+ * Every completed session's sets for one exercise, newest first.
+ *
+ * With a gym, only that gym's sessions count: the same exercise can weigh
+ * differently on another gym's machine or cable. Sessions logged before gyms
+ * existed (no gymId) are used only when the gym has no history of its own.
+ */
+export async function exerciseHistory(exerciseId: string, gymId?: string | null, database: FrameDB = db): Promise<ExercisePerformance[]> {
   const rows = await database.sessions.where('exerciseIds').equals(exerciseId).toArray()
-  const out: ExercisePerformance[] = []
+  const out: Array<ExercisePerformance & { gymId?: string }> = []
   for (const s of rows) {
     if (s.status !== 'completed') continue
     const sets = s.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets)
     const working = sets.filter((x) => x.kind === 'working')
     if (!sets.length) continue
-    out.push({ sessionId: s.id, date: s.startedAt, working, warmup: sets.filter((x) => x.kind === 'warmup') })
+    out.push({ sessionId: s.id, date: s.startedAt, gymId: s.gymId, gymName: s.gymName, working, warmup: sets.filter((x) => x.kind === 'warmup') })
   }
-  return out.sort((a, b) => b.date - a.date)
+  out.sort((a, b) => b.date - a.date)
+  if (!gymId) return out
+  const same = out.filter((h) => h.gymId === gymId)
+  return same.length ? same : out.filter((h) => !h.gymId)
 }
 
-export async function lastPerformance(exerciseId: string, database: FrameDB = db): Promise<ExercisePerformance | null> {
-  const history = await exerciseHistory(exerciseId, database)
+export async function lastPerformance(exerciseId: string, gymId?: string | null, database: FrameDB = db): Promise<ExercisePerformance | null> {
+  const history = await exerciseHistory(exerciseId, gymId, database)
   return history.find((h) => h.working.length > 0) ?? null
 }
