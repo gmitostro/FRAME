@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { db, requestPersistentStorage, syncExerciseSeed } from './data/db'
 import { applyGymAlternativeDefaults } from './data/gyms'
+import { applyFrfbV24Step } from './data/steps'
 import { t } from './i18n'
 import { installViewportGuard } from './lib/viewport'
 import './styles/tokens.css'
@@ -40,6 +41,7 @@ async function boot() {
   }
   try {
     await applyGymAlternativeDefaults()
+    await applyFrfbV24Step()
   } catch (err) {
     console.error('[FRAME] gym alternatives failed', err)
   }

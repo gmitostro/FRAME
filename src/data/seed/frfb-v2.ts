@@ -16,13 +16,16 @@ import type { ProgramFile } from '../program'
  * Gym alternatives (user, 08/12/2026): FIRE has no single-arm lateral raise
  * machine; SKY FIT has no incline fly machine. See GYM_ALTERNATIVES.
  */
+/** V2.4 step (10/12/2026, DECISION_LOG T-005). */
+export const PUXADA_UNI = 'V2.4: volume extra de dorsal. Se o ombro estalar com dor no kenan flaps, esta puxada assume o lugar dele.'
+
 const MYO =
   'Myo-reps na última série: ativação perto da falha (RIR ~1), depois 2–3 mini-séries de poucas reps com pausas de algumas respirações. Registre só a ativação; anote as mini-séries aqui.'
 
 export const FRFB_V2: ProgramFile = {
   format: 'frame-program',
   version: 1,
-  name: 'FRFB V2.3',
+  name: 'FRFB V2.4',
   source: 'Conversa de coaching, 07/12/2026',
   workouts: [
     {
@@ -30,7 +33,7 @@ export const FRFB_V2: ProgramFile = {
       weekday: 1,
       notes: 'Ênfase: deltoide lateral, dorsais e bíceps. Todos os exercícios em 5–9 reps.',
       exercises: [
-        { exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 3, warmupSets: 1, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'Prioridade. Descanso de 2:00 após os dois lados.', alternatives: { fire: 'elevacao-lateral-polia' } },
+        { exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 4, warmupSets: 1, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'Prioridade. Descanso de 2:00 após os dois lados.', alternatives: { fire: 'elevacao-lateral-polia' } },
         { exerciseId: 'puxada-neutra', workingSets: 2, warmupSets: 2, repMin: 5, repMax: 9, rirTarget: 2, restSec: 180, notes: 'Descanso 2:30–3:00.' },
         { exerciseId: 'crucifixo-inclinado-maquina', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Na polia: de baixo para cima.', alternatives: { skyfit: 'crossover' } },
         { exerciseId: 'kelso-shrug', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Trapézio médio e parte alta das costas.' },
@@ -58,6 +61,7 @@ export const FRFB_V2: ProgramFile = {
       exercises: [
         { exerciseId: 'elevacao-lateral-polia', workingSets: 3, warmupSets: 1, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: MYO },
         { exerciseId: 'kenan-flaps', workingSets: 3, warmupSets: 1, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Adução no plano frontal.' },
+        { exerciseId: 'puxada-unilateral', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 2, restSec: 150, notes: PUXADA_UNI },
         { exerciseId: 'toosa-curl', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120 },
         { exerciseId: 'triceps-overhead-polia', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'Se o cotovelo incomodar, troque pela corda.' },
       ],

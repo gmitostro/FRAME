@@ -158,3 +158,14 @@ Nada foi removido. Medição antes e depois em `TESTING.md`.
 - **Plano de progressão:** um passo a cada ~2 semanas, se a dor muscular passar e a performance subir: elevação lateral de segunda 3→4; myo-reps também no kenan; puxada neutra 2→3; tríceps overhead 2→3 se o cotovelo estiver tranquilo.
 - **Aprovação:** usuário, 07/12/2026. Carregada em Ajustes → Programa → "Carregar ficha FRFB V2.3"; a V1 continua disponível e o histórico não muda.
 - **Avaliação:** após 4–6 semanas, com dados reais de carga e repetições.
+
+### T-005 · 10/12/2026 · FRFB V2.4: primeiro passo de volume
+- **Anterior:** FRFB V2.3.
+- **Motivo:** após uma semana, o usuário relata boa recuperação com 2 e 3 séries e pede para aumentar.
+- **Mudanças (duas, sem tocar no ombro do kenan nem no cotovelo):**
+  - Frame A: elevação lateral unilateral na máquina de 3 para 4 séries. Deltoide lateral passa de 6 para 7 séries diretas por semana;
+  - Frame B: puxada unilateral, 2 × 5–9, RIR 2, depois do kenan flaps. Dorsais passam de 7 para 9; mais perto de ≥10 [STR-02]. Se o kenan estalar com dor, ela assume o lugar dele.
+- **Seguram:** kenan flaps (estalo no ombro, direito mais; dor não informada) e tríceps overhead (cotovelo em séries pesadas; tríceps unilateral na polia suspenso).
+- **Aplicação:** feita no lugar, na ficha já carregada, preservando edições do usuário (`src/data/steps.ts`, uma vez). A ficha embutida também virou V2.4.
+- **Aprovação:** usuário, 10/12/2026.
+- **Avaliação:** em ~2 semanas. Se a puxada aberta de sexta render menos, rever a sequência quinta/sexta.

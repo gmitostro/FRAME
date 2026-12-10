@@ -6,14 +6,14 @@ import { loadProfile } from '../src/domain/load'
 
 const lib = new Map(seedExercises(0).map((e) => [e.id, e]))
 
-describe('FRFB V2.3 ficha', () => {
+describe('FRFB V2.4 ficha', () => {
   it('references only library exercises and passes validation', () => {
     expect(validateProgram(JSON.stringify(FRFB_V2), new Set(lib.keys())).ok).toBe(true)
   })
 
   it('runs Mon, Tue, Thu, Fri with 6/6/4/6 exercises, all 5–9 reps', () => {
     expect(FRFB_V2.workouts.map((w) => [w.name, w.weekday, w.exercises.length])).toEqual([
-      ['Frame A', 1, 6], ['Full Body A', 2, 6], ['Frame B', 4, 4], ['Full Body B', 5, 6],
+      ['Frame A', 1, 6], ['Full Body A', 2, 6], ['Frame B', 4, 5], ['Full Body B', 5, 6],
     ])
     for (const w of FRFB_V2.workouts) for (const e of w.exercises) expect([e.repMin, e.repMax]).toEqual([5, 9])
   })
@@ -26,10 +26,10 @@ describe('FRFB V2.3 ficha', () => {
         expect(['barbell', 'dumbbell', 'ezBar'].includes(ex.equipment) && e.exerciseId !== 'rosca-scott').toBe(false)
         weekly.set(ex.primaryMuscle, (weekly.get(ex.primaryMuscle) ?? 0) + e.workingSets)
       }
-    expect(weekly.get('lats')).toBe(7) // puxada neutra 2 + kenan 3 + puxada aberta 2 (+ remada baixa 2 as upperBack)
+    expect(weekly.get('lats')).toBe(9) // puxada neutra 2 + kenan 3 + puxada aberta 2 (+ remada baixa 2 as upperBack)
     expect(weekly.get('biceps')).toBe(6)
     expect(weekly.get('triceps')).toBe(6)
-    expect(weekly.get('lateralDelts')).toBe(6)
+    expect(weekly.get('lateralDelts')).toBe(7)
     expect(weekly.get('chest')).toBe(8)
     expect(weekly.get('hamstrings')).toBe(5)
     expect(weekly.get('rearDelts')).toBeUndefined()

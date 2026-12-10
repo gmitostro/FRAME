@@ -115,7 +115,7 @@ describe('FRFB V2.3 alternatives', () => {
 
     expect(await applyGymAlternativeDefaults(db)).toBe(1)
     const after = (await db.templates.get(frameA.id))!
-    expect(after.exercises[0]).toMatchObject({ exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 3, alternatives: { fire: 'elevacao-lateral-polia' } })
+    expect(after.exercises[0]).toMatchObject({ exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 4, alternatives: { fire: 'elevacao-lateral-polia' } })
     expect(after.exercises[2].alternatives).toEqual({})
     expect(await applyGymAlternativeDefaults(db)).toBe(0)
   })
