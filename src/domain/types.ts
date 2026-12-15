@@ -111,6 +111,11 @@ export interface Exercise {
   restProfile: RestProfileId
   /** Smallest practical load increment on this equipment, in kg. */
   loadStepKg: number
+  /**
+   * Load step at each gym (gym id -> kg), when the machines there use other
+   * plates or stacks. Falls back to loadStepKg.
+   */
+  loadStepByGym?: Record<string, number>
   /** Lower-body multi-joint lifts use the larger progression step. */
   lowerBody: boolean
   /**
@@ -251,6 +256,8 @@ export type SessionStatus = 'active' | 'completed' | 'discarded'
 export interface Gym {
   id: string
   name: string
+  /** Deactivated: not offered when starting a workout; history is kept. */
+  archived?: boolean
 }
 
 export interface WorkoutSession {

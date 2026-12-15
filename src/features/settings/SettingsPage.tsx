@@ -16,6 +16,7 @@ import { db } from '../../data/db'
 import { useProgram } from '../../app/hooks'
 import { MUSCLE_GROUPS, REST_PROFILES, type MuscleGroup, type Settings } from '../../domain/types'
 import { WEEK_ORDER } from '../../domain/week'
+import { activeGyms, addGym, renameGym, setGymArchived } from '../../domain/gyms'
 import { downloadText } from '../../lib/download'
 import { formatDate, formatRest, muscleLabel, restProfileLabel, t, weekdayShort, type MessageKey } from '../../i18n'
 import { useExportBackup, useSafe } from '../shared'
@@ -113,6 +114,10 @@ export function SettingsPage() {
           <span className="field-label">{t('settings.targetDuration')}</span>
           <Stepper label={t('settings.targetDuration')} value={settings.targetDurationMin} step={5} min={20} max={150} unit="min" onChange={(v) => save({ targetDurationMin: v })} />
         </div>
+      </Group>
+
+      <Group title={t('gym.section')}>
+        <GymsEditor settings={settings} onSave={(gyms) => save({ gyms })} />
       </Group>
 
       <Group title={t('settings.priorities')}>
@@ -328,6 +333,62 @@ function Toggle({ label, note, checked, onChange }: { label: string; note?: stri
         {note && <span className="xs faint">{note}</span>}
       </span>
       <Switch checked={checked} onChange={onChange} label={label} />
+    </div>
+  )
+}
+
+function GymsEditor({ settings, onSave }: { settings: Settings; onSave: (gyms: Settings['gyms']) => void }) {
+  const [name, setName] = useState('')
+  const toast = useToast()
+  const onlyOneActive = activeGyms(settings.gyms).length <= 1
+  return (
+    <div className="stack" style={{ gap: 'var(--s-3)' }}>
+      <span className="field-note">{t('gym.sectionNote')}</span>
+      {settings.gyms.map((g) => (
+        <div key={g.id} className="stack" style={{ gap: 4 }}>
+          <div className="row" style={{ gap: 6 }}>
+            <input
+              key={g.name}
+              className="input grow"
+              defaultValue={g.name}
+              maxLength={30}
+              aria-label={`${t('gym.rename')} ${g.name}`}
+              style={{ opacity: g.archived ? 0.6 : 1 }}
+              onBlur={(e) => {
+                const v = e.target.value.trim()
+                if (v && v !== g.name) onSave(renameGym(settings.gyms, g.id, v))
+                else e.target.value = g.name
+              }}
+            />
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                if (!g.archived && onlyOneActive) {
+                  toast.show(t('gym.lastActive'))
+                  return
+                }
+                onSave(setGymArchived(settings.gyms, g.id, !g.archived))
+              }}
+            >
+              {g.archived ? t('gym.reactivate') : t('gym.deactivate')}
+            </button>
+          </div>
+          {g.archived && <span className="xs faint">{t('gym.inactive')}</span>}
+        </div>
+      ))}
+      <div className="row" style={{ gap: 6 }}>
+        <input className="input grow" value={name} maxLength={30} placeholder={t('gym.addPlaceholder')} aria-label={t('gym.addPlaceholder')} onChange={(e) => setName(e.target.value)} />
+        <button
+          className="btn btn-sm btn-primary"
+          disabled={!name.trim()}
+          onClick={() => {
+            onSave(addGym(settings.gyms, name))
+            setName('')
+          }}
+        >
+          {t('gym.add')}
+        </button>
+      </div>
     </div>
   )
 }

@@ -42,6 +42,11 @@ export function ExerciseDetailPage() {
         <Info label={t('exercises.category')} value={categoryLabel(ex.category)} />
         <Info label={t('exercises.restProfile')} value={`${restProfileLabel(ex.restProfile)} · ${formatRest(Math.max(settings.minRestSec, settings.restProfiles[ex.restProfile]))}`} />
         <Info label={t('exercises.loadStep')} value={formatKg(ex.loadStepKg)} />
+        {settings.gyms
+          .filter((g) => ex.loadStepByGym?.[g.id] !== undefined)
+          .map((g) => (
+            <Info key={g.id} label={t('gym.stepAt', { gym: g.name })} value={formatKg(ex.loadStepByGym![g.id])} />
+          ))}
         {(() => {
           const lp = loadProfile(ex)
           return (

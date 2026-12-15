@@ -36,7 +36,7 @@ export const FRFB_V2: ProgramFile = {
         { exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 4, warmupSets: 1, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'Prioridade. Descanso de 2:00 após os dois lados.', alternatives: { fire: 'elevacao-lateral-polia' } },
         { exerciseId: 'puxada-neutra', workingSets: 2, warmupSets: 2, repMin: 5, repMax: 9, rirTarget: 2, restSec: 180, notes: 'Descanso 2:30–3:00.' },
         { exerciseId: 'crucifixo-inclinado-maquina', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Na polia: de baixo para cima.', alternatives: { skyfit: 'crossover' } },
-        { exerciseId: 'kelso-shrug', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Trapézio médio e parte alta das costas.' },
+        { exerciseId: 'kelso-shrug', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120, notes: 'RIR 1–2. Trapézio médio e parte alta das costas.', alternatives: { fire: 'kelso-remada-curvada' } },
         { exerciseId: 'rosca-scott', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 120 },
         { exerciseId: 'abdominal-polia', workingSets: 2, warmupSets: 0, repMin: 5, repMax: 9, rirTarget: 1, restSec: 90 },
       ],

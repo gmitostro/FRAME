@@ -2,6 +2,8 @@ import { db, type FrameDB } from './db'
 import { GYM_ALTERNATIVES } from './seed/frfb-v2'
 
 const KEY = 'gymAlternativesSeed'
+/** Bump when GYM_ALTERNATIVES gains entries (2: Kelso at FIRE, 15/12/2026). */
+export const GYM_ALTERNATIVES_VERSION = 2
 
 /**
  * One-time: adds the agreed gym alternatives to the workouts already loaded
@@ -10,7 +12,8 @@ const KEY = 'gymAlternativesSeed'
  * prescription never change. Returns how many exercises were updated.
  */
 export async function applyGymAlternativeDefaults(database: FrameDB = db): Promise<number> {
-  if ((await database.meta.get(KEY))?.value === 1) return 0
+  const done = (await database.meta.get(KEY))?.value
+  if (typeof done === 'number' && done >= GYM_ALTERNATIVES_VERSION) return 0
   let changed = 0
   await database.transaction('rw', database.templates, database.meta, async () => {
     const templates = await database.templates.toArray()
@@ -25,7 +28,7 @@ export async function applyGymAlternativeDefaults(database: FrameDB = db): Promi
       })
       if (touched) await database.templates.put({ ...tpl, exercises, updatedAt: Date.now() })
     }
-    await database.meta.put({ key: KEY, value: 1 })
+    await database.meta.put({ key: KEY, value: GYM_ALTERNATIVES_VERSION })
   })
   return changed
 }
