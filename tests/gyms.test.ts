@@ -87,6 +87,7 @@ describe('FRFB V2.3 alternatives', () => {
     expect(GYM_ALTERNATIVES).toEqual({
       'elevacao-lateral-maquina-unilateral': { fire: 'elevacao-lateral-polia' },
       'crucifixo-inclinado-maquina': { skyfit: 'crossover' },
+      'kelso-shrug': { fire: 'kelso-remada-curvada' },
       pendulo: { skyfit: 'agachamento-hack' },
     })
     expect(validateProgram(JSON.stringify(FRFB_V2), libIds).ok).toBe(true)
@@ -113,7 +114,7 @@ describe('FRFB V2.3 alternatives', () => {
     // The user already cleared the incline fly alternative.
     await R.updateTemplateExercise(frameA.id, frameA.exercises[2].id, { alternatives: {} }, db)
 
-    expect(await applyGymAlternativeDefaults(db)).toBe(1)
+    expect(await applyGymAlternativeDefaults(db)).toBe(2) // lateral raise and Kelso
     const after = (await db.templates.get(frameA.id))!
     expect(after.exercises[0]).toMatchObject({ exerciseId: 'elevacao-lateral-maquina-unilateral', workingSets: 4, alternatives: { fire: 'elevacao-lateral-polia' } })
     expect(after.exercises[2].alternatives).toEqual({})
@@ -182,5 +183,22 @@ describe('load step per gym', () => {
     expect(v.ok).toBe(true)
     if (v.ok) await restoreBackup(v.backup, db)
     expect((await db.exercises.get('puxada-neutra'))?.loadStepByGym).toEqual({ skyfit: 4 })
+  })
+})
+
+describe('Kelso at FIRE (15/12/2026)', () => {
+  it('reaches an install that already applied the first alternatives, without touching edited ones', async () => {
+    const plain = structuredClone(FRFB_V2)
+    for (const w of plain.workouts) for (const e of w.exercises) if (e.exerciseId === 'kelso-shrug') delete e.alternatives
+    await applyProgram(plain, db)
+    await db.meta.put({ key: 'gymAlternativesSeed', value: 1 })
+    expect(await applyGymAlternativeDefaults(db)).toBe(1)
+    const program = await R.getActiveProgram(db)
+    const [frameA] = await R.listTemplates(program!.id, db)
+    const kelso = frameA.exercises.find((e) => e.exerciseId === 'kelso-shrug')!
+    expect(kelso.alternatives).toEqual({ fire: 'kelso-remada-curvada' })
+    expect(await db.exercises.get('kelso-remada-curvada')).toBeTruthy()
+    const s = await R.startSession(frameA.id, 'fire', db)
+    expect(s.exercises.find((e) => e.substitutedFor?.exerciseId === 'kelso-shrug')?.name).toBe('Encolhimento na máquina de remada (Kelso)')
   })
 })

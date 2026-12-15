@@ -16,7 +16,7 @@ import type {
  * Bump EXERCISE_SEED_VERSION when adding rows: new ids are inserted on
  * startup and existing rows (possibly edited by the user) are left alone.
  */
-export const EXERCISE_SEED_VERSION = 2
+export const EXERCISE_SEED_VERSION = 3
 
 type Row = [
   id: string,
@@ -136,6 +136,7 @@ const ROWS: Row[] = [
   ['supino-inclinado-maquina', 'Supino inclinado na máquina', 'Incline machine chest press', 'chest', ['frontDelts', 'triceps'], 'machine', 'horizontalPush', 'compound', 'moderateCompound', 2.5],
   ['crucifixo-inclinado-maquina', 'Crucifixo inclinado na máquina', 'Incline machine fly', 'chest', ['frontDelts'], 'machine', 'fly', 'isolation', 'isolation', 2.5],
   ['kelso-shrug', 'Kelso shrug', 'Kelso shrug', 'upperBack', ['traps', 'rearDelts'], 'machine', 'shrug', 'isolation', 'isolation', 2.5],
+  ['kelso-remada-curvada', 'Encolhimento na máquina de remada (Kelso)', 'Kelso shrug on a row machine', 'upperBack', ['traps', 'rearDelts'], 'machine', 'shrug', 'isolation', 'isolation', 2.5],
   ['kenan-flaps', 'Kenan flaps', 'Kenan flaps', 'lats', [], 'cable', 'shoulderExtension', 'isolation', 'isolation', 2.5],
   ['toosa-curl', 'Toosa curl (rosca 45° no banco Scott)', 'Toosa curl', 'biceps', [], 'other', 'elbowFlexion', 'isolation', 'isolation', 2],
 ]

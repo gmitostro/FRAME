@@ -13,6 +13,7 @@
 - Sound after returning from the background. On the iPhone (iOS 18.7) the audio context could report "running" after the app came back while playing nothing (2 of 3 device-check runs on 27/11/2026). The app now closes the audio context on every return and the next tap creates a fresh one. The device check records the state found before the reset.
 
 ### Added
+- Kelso at FIRE (no chest-supported machine there): new library row "Encolhimento na máquina de remada (Kelso)" (exercise seed version 3) as the FIRE alternative of Kelso shrug, with its own load history. Added once to an already loaded FRFB V2.x (gym alternatives version 2).
 - Gyms in Ajustes › Academias: add, rename, deactivate or reactivate (history kept; one stays active). Only active gyms are offered when starting a workout. DECISION_LOG D-019.
 - Load step per gym: each exercise can have its own weight step at each gym (Treinos › workout › exercise › "Degrau de peso em cada academia"), for machines whose stacks differ between gyms. The + and − buttons and the suggested increase use the step of the workout's gym. Shown on the exercise page.
 - FRFB V2.4 (user-approved volume step, DECISION_LOG T-005): Frame A lateral raise 3 → 4 sets; Frame B adds single-arm pulldown 2 × 5–9. Applied once, in place, to a loaded FRFB V2.x so the user's own edits are kept.
