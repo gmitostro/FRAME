@@ -43,11 +43,21 @@ class FakeContext {
   }
 }
 
+let lastAudio: FakeAudio | null = null
 class FakeAudio {
   muted = false
   currentTime = 0
   preload = ''
-  constructor(public src: string) {}
+  listeners: Record<string, (() => void)[]> = {}
+  constructor(public src: string) {
+    lastAudio = this
+  }
+  addEventListener(t: string, f: () => void) {
+    ;(this.listeners[t] ??= []).push(f)
+  }
+  emit(t: string) {
+    this.listeners[t]?.forEach((f) => f())
+  }
   play() {
     if (this.muted) elementMutedPlays++
     else elementPlays++
@@ -67,6 +77,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 
 beforeEach(() => {
   contexts = []
+  lastAudio = null
   elementPlays = 0
   elementMutedPlays = 0
   elementPauses = 0
@@ -212,5 +223,52 @@ describe('rest-end sound', () => {
     docListeners.visibilitychange.forEach((fn) => fn())
     expect(elementPauses).toBe(before)
     expect(elementPlays).toBe(1)
+  })
+
+  it('bug 13/12: leaving mutes the backup element, so a play() iOS held back is silent on return', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    f.playRestEndSound()
+    await flush()
+    doc.visibilityState = 'hidden'
+    docListeners.visibilitychange.forEach((fn) => fn())
+    expect(lastAudio!.muted).toBe(true)
+  })
+
+  it('bug 13/12: a backup alarm that starts long after it was asked for is silenced at once', async () => {
+    const f = await load()
+    f.unlockAudio()
+    await flush()
+    docListeners.visibilitychange.forEach((fn) => fn()) // context closed -> backup
+    vi.useFakeTimers()
+    vi.setSystemTime(10_000)
+    f.playRestEndSound()
+    expect(elementPlays).toBe(1)
+    // Starts on time: left alone.
+    lastAudio!.emit('playing')
+    expect(lastAudio!.muted).toBe(false)
+    // iOS lets it out a minute later (no visibility event in between).
+    const before = elementPauses
+    vi.setSystemTime(70_000)
+    lastAudio!.emit('playing')
+    expect(lastAudio!.muted).toBe(true)
+    expect(elementPauses).toBe(before + 1)
+  })
+
+  it('bug 13/12: hidden until our own listener hears the return, and the return time is kept', async () => {
+    const f = await load()
+    vi.useFakeTimers()
+    vi.setSystemTime(10_000)
+    doc.visibilityState = 'hidden'
+    docListeners.visibilitychange.forEach((fn) => fn())
+    expect(f.onScreen()).toBe(false)
+    // iOS reports visible but has not dispatched the event yet: still hidden for us.
+    doc.visibilityState = 'visible'
+    vi.setSystemTime(50_000)
+    expect(f.onScreen()).toBe(false)
+    docListeners.visibilitychange.forEach((fn) => fn())
+    expect(f.onScreen()).toBe(true)
+    expect(f.screenShownAt()).toBe(50_000)
   })
 })

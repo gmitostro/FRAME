@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { mutateSession } from '../data/repo'
 import { applyTimerAction } from '../domain/session'
 import * as T from '../domain/timer'
-import { acquireWakeLock, playRestEndSound, releaseWakeLock, unlockAudio, vibrate } from '../lib/feedback'
+import { acquireWakeLock, onScreen, playRestEndSound, releaseWakeLock, screenShownAt, unlockAudio, vibrate } from '../lib/feedback'
 import { useActiveSession, useSettings } from './hooks'
 
 /**
@@ -12,11 +12,33 @@ import { useActiveSession, useSettings } from './hooks'
  * - screen wake lock while a workout is active;
  * - audio unlock on any tap (iOS needs a gesture to start or revive audio).
  *
- * Browsers suspend JavaScript in the background (always on iOS). An alert
- * whose end was missed by more than ALERT_WINDOW_MS is not played late: the
- * screen shows the overrun instead. No background alert is attempted.
+ * Browsers suspend JavaScript in the background (always on iOS). The alert
+ * sounds only for a rest that ends while the app is on screen (see
+ * shouldSoundAlarm). A rest that ended while the app was away is never
+ * announced late, on return: the screen shows the overrun instead.
  */
-export const ALERT_WINDOW_MS = 5000
+export const ALERT_WINDOW_MS = 3000
+
+/**
+ * Whether the rest-end alarm should sound now. One rule, every time
+ * (bug 13/12/2026: a rest that ended up to 5 s before the app came back
+ * still beeped on return, one that ended earlier did not):
+ * - the app is on screen now;
+ * - the rest ended after the app last came on screen (not while it was away);
+ * - the end was just now (a timer that iOS froze without telling the page
+ *   runs late on return; then the end is far behind and nothing plays).
+ */
+export function shouldSoundAlarm(endedAt: number, now: number, shownAt: number, visible: boolean): boolean {
+  return visible && endedAt >= shownAt && now - endedAt <= ALERT_WINDOW_MS
+}
+
+/**
+ * Taps that may unlock audio. By the HTML rules a touch counts as a user
+ * gesture only when the finger lifts (pointerup / touchend / click), not on
+ * pointerdown, so on iPhone pointerdown alone often failed to unlock the
+ * sound (part of bug 13/12/2026: the alarm sometimes stayed silent).
+ */
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const
 
 export function RestWatcher() {
   const session = useActiveSession()
@@ -27,8 +49,10 @@ export function RestWatcher() {
   // Audio must be (re)started from a user gesture on iOS; any tap will do.
   useEffect(() => {
     const onTap = () => unlockAudio()
-    window.addEventListener('pointerdown', onTap, { passive: true })
-    return () => window.removeEventListener('pointerdown', onTap)
+    for (const type of UNLOCK_EVENTS) window.addEventListener(type, onTap, { passive: true, capture: true })
+    return () => {
+      for (const type of UNLOCK_EVENTS) window.removeEventListener(type, onTap, { capture: true })
+    }
   }, [])
 
   // Keep the screen on for the whole workout, not only on the workout screen.
@@ -60,14 +84,15 @@ export function RestWatcher() {
       // Hidden (screen locked, app in background): play nothing now. iOS would
       // hold the sound back and play it when the app is opened again (bug
       // 07/12/2026). The return to the screen calls fire again and decides.
-      if (document.visibilityState !== 'visible') return
-      const remaining = T.remainingMs(timer, Date.now())
+      if (!onScreen()) return
+      const now = Date.now()
+      const remaining = T.remainingMs(timer, now)
       if (remaining > 0) {
         schedule()
         return
       }
       done = true
-      if (-remaining <= ALERT_WINDOW_MS) {
+      if (shouldSoundAlarm(now + remaining, now, screenShownAt(), true)) {
         if (sound) playRestEndSound()
         if (haptics) vibrate([120, 80, 120])
       }
