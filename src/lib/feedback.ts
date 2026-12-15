@@ -33,13 +33,31 @@ export function resetAudio(): void {
   if (old) void old.close().catch(() => {})
 }
 
+// Bug 13/12/2026 (iPhone): the alarm sometimes did not play at the end of a
+// rest that ended while the app was away, and sometimes played "out of
+// nowhere" right on return. Both came from the return: a rest that ended in
+// the last 5 s before the return still beeped as the app opened, and one that
+// ended earlier did not. Now the rule is one and the same every time: the
+// alarm sounds only for a rest that ends while the app is on screen. To know
+// that, the time the page last came on screen is kept here, from our own
+// listener (iOS may run an overdue timer just before it tells the page it is
+// visible again, so document.visibilityState alone is not enough).
+let shownAt = Date.now()
+let hiddenNow = false
+
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') {
-      // Leaving: drop any alarm still waiting to play (see stopStaleAlarm).
+      hiddenNow = true
+      // Leaving: drop any alarm still waiting to play (see stopStaleAlarm),
+      // and keep the backup element muted until an alarm asks for sound, so
+      // a play() that iOS holds back cannot be heard when the app reopens.
       stopStaleAlarm()
+      muteBackup()
       return
     }
+    hiddenNow = false
+    shownAt = Date.now()
     // Back on screen: an alarm that iOS held back while hidden must not
     // start now. RestWatcher decides afresh whether this return deserves one.
     stopStaleAlarm()
@@ -50,8 +68,14 @@ if (typeof document !== 'undefined') {
 }
 
 /** Whether the page is on screen (true when there is no document, as in tests of pure code). */
-function onScreen(): boolean {
-  return typeof document === 'undefined' || document.visibilityState === 'visible'
+export function onScreen(): boolean {
+  if (typeof document === 'undefined') return true
+  return !hiddenNow && document.visibilityState === 'visible'
+}
+
+/** When the page last came on screen (app opened or brought back). */
+export function screenShownAt(): number {
+  return shownAt
 }
 
 /** Audio state found on the last return from the background, before the reset. */
@@ -154,8 +178,17 @@ function backupElement(): HTMLAudioElement | null {
   try {
     if (!backup) {
       if (typeof Audio === 'undefined' || typeof URL.createObjectURL !== 'function') return null
-      backup = new Audio(toneWavUrl())
-      backup.preload = 'auto'
+      const el = new Audio(toneWavUrl())
+      el.preload = 'auto'
+      // Last guard (bug 13/12/2026): if iOS lets out a play() it held back,
+      // long after the alarm was asked for, silence it at once.
+      el.addEventListener?.('playing', () => {
+        if (!el.muted && Date.now() - lastAlarmAt > STALE_AFTER_MS) {
+          el.muted = true
+          el.pause()
+        }
+      })
+      backup = el
     }
     return backup
   } catch {
@@ -201,6 +234,17 @@ function primeBackup(): void {
 
 let lastAlarmAt = 0
 let pendingFallback: number | undefined
+/** A backup alarm that starts later than this after it was asked for is stale. */
+const STALE_AFTER_MS = 1500
+
+function muteBackup(): void {
+  if (!backup) return
+  try {
+    backup.muted = true
+  } catch {
+    // ignore
+  }
+}
 
 /** Stops a held-back or late alarm on the backup element. */
 function stopStaleAlarm(): void {
