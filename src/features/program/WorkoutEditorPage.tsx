@@ -312,9 +312,14 @@ function GymAlternatives({
         const alt = alts[g.id] ? exMap.get(alts[g.id]) : undefined
         return (
           <div key={g.id} className="row" style={{ gap: 6 }}>
-            <button className="btn btn-sm grow" style={{ justifyContent: 'space-between' }} onClick={() => setPicking(g)} aria-label={t('gym.alternativePick', { gym: g.name })}>
-              <span className="faint">{t('gym.alternativeAt', { gym: g.name })}</span>
-              <span style={{ fontWeight: alt ? 620 : 450 }}>{alt?.namePt ?? t('gym.alternativeNone')}</span>
+            <button
+              className="btn btn-sm grow"
+              style={{ justifyContent: 'space-between', minWidth: 0, height: 'auto', whiteSpace: 'normal', paddingBlock: 6, gap: 8 }}
+              onClick={() => setPicking(g)}
+              aria-label={t('gym.alternativePick', { gym: g.name })}
+            >
+              <span className="faint" style={{ flexShrink: 0 }}>{t('gym.alternativeAt', { gym: g.name })}</span>
+              <span style={{ fontWeight: alt ? 620 : 450, textAlign: 'right', minWidth: 0 }}>{alt?.namePt ?? t('gym.alternativeNone')}</span>
             </button>
             {alt && (
               <button className="btn btn-ghost btn-icon btn-sm" onClick={() => set(g.id, null)} aria-label={t('common.delete')}>

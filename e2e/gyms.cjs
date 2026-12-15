@@ -86,11 +86,21 @@ async function startServer() {
     assert((await card.getByRole('button', { name: 'Alternativa na FIRE' }).innerText()).includes('Elevação lateral na polia'), 'editor shows FIRE alternative')
     assert((await card.getByRole('button', { name: 'Alternativa na SKY FIT' }).innerText()).includes('Mesmo exercício'), 'editor shows no SKY FIT alternative')
     log('editor shows the alternative for each gym')
+    const kelsoCard = page.locator('article', { hasText: 'Kelso shrug' }).first()
+    await kelsoCard.getByRole('button', { name: 'Alternativa na FIRE' }).scrollIntoViewIfNeeded()
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert(wide <= 0, `editor wider than the screen by ${wide}px (long alternative name)`)
+    log('long alternative names (Kelso na FIRE) wrap instead of widening the page')
     await shot('3-editar-alternativas.png')
 
     // Load step per gym: SKY FIT 4 kg on the single-arm lateral raise machine.
     const skyStep = card.getByRole('group', { name: 'Degrau de peso na SKY FIT' })
-    for (let i = 0; i < 3; i++) await skyStep.getByRole('button', { name: /^Aumentar/ }).click()
+    const plus = skyStep.getByRole('button', { name: /^Aumentar/ })
+    for (let i = 0; i < 3; i++) {
+      // Keep it clear of the tab bar and the running-workout banner.
+      await plus.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      await plus.click()
+    }
     await page.waitForFunction(() => [...document.querySelectorAll('[role=group]')].some((g) => g.getAttribute('aria-label') === 'Degrau de peso na SKY FIT' && g.textContent.includes('4')))
     log('load step set per gym in the editor (SKY FIT 4 kg)')
     await skyStep.scrollIntoViewIfNeeded()
