@@ -43,7 +43,7 @@ async function startServer() {
   try {
     await page.goto(BASE)
     await page.getByRole('link', { name: 'Ajustes', exact: true }).click()
-    await page.getByRole('button', { name: 'Carregar ficha FRFB V2.3' }).click()
+    await page.getByRole('button', { name: /^Carregar ficha FRFB V2/ }).click()
     await page.locator('.sheet-footer .btn-primary').click()
     await page.getByRole('link', { name: 'Início', exact: true }).click()
     await page.getByRole('button', { name: 'Iniciar treino' }).click()
@@ -87,6 +87,46 @@ async function startServer() {
     assert((await card.getByRole('button', { name: 'Alternativa na SKY FIT' }).innerText()).includes('Mesmo exercício'), 'editor shows no SKY FIT alternative')
     log('editor shows the alternative for each gym')
     await shot('3-editar-alternativas.png')
+
+    // Load step per gym: SKY FIT 4 kg on the single-arm lateral raise machine.
+    const skyStep = card.getByRole('group', { name: 'Degrau de peso na SKY FIT' })
+    for (let i = 0; i < 3; i++) await skyStep.getByRole('button', { name: /^Aumentar/ }).click()
+    await page.waitForFunction(() => [...document.querySelectorAll('[role=group]')].some((g) => g.getAttribute('aria-label') === 'Degrau de peso na SKY FIT' && g.textContent.includes('4')))
+    log('load step set per gym in the editor (SKY FIT 4 kg)')
+    await skyStep.scrollIntoViewIfNeeded()
+    await shot('4-degrau-por-academia.png')
+
+    // The running SKY FIT workout uses 4 kg steps on that exercise.
+    await page.goto(BASE + '#/treino')
+    await page.locator('.logger-submit').waitFor()
+    const weight = page.locator('.logger .stepper').first()
+    await weight.getByRole('button', { name: /^Aumentar/ }).click()
+    const shown = await weight.locator('input, .stepper-value, span').first().inputValue().catch(() => weight.innerText())
+    assert(String(shown).replace(',', '.').includes('4'), `+ adds 4 kg at SKY FIT, shows ${shown}`)
+    log('at SKY FIT the + button adds 4 kg')
+    await page.locator('.wk-top button').last().click()
+    await page.getByRole('button', { name: 'Descartar treino' }).click()
+    await page.locator('.sheet-footer .btn-danger').click()
+
+    // Gyms in Ajustes: add Smart Fit, deactivate FIRE.
+    await page.getByRole('link', { name: 'Ajustes', exact: true }).click()
+    await page.getByPlaceholder('Nome da academia').fill('Smart Fit')
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Nome Smart Fit' }).waitFor()
+    const fireRow = page.locator('.row', { has: page.getByRole('textbox', { name: 'Nome FIRE' }) })
+    await fireRow.getByRole('button', { name: 'Desativar' }).click()
+    await page.getByText('Desativada · histórico guardado').waitFor()
+    log('Ajustes: Smart Fit added, FIRE deactivated (history kept)')
+    await page.getByRole('textbox', { name: 'Nome Smart Fit' }).scrollIntoViewIfNeeded()
+    await shot('5-ajustes-academias.png')
+
+    await page.getByRole('link', { name: 'Início', exact: true }).click()
+    await page.getByRole('button', { name: 'Iniciar treino' }).click()
+    await page.locator('.gym-option').first().waitFor()
+    const names = await page.locator('.gym-option').allInnerTexts()
+    assert(names.length === 2 && names.some((n) => n.startsWith('SKY FIT')) && names.some((n) => n.startsWith('Smart Fit')), `picker: ${names.join(' | ')}`)
+    log('picker offers SKY FIT and Smart Fit, not the deactivated FIRE')
+    await shot('6-escolher-3-academias.png')
 
     assert(errors.length === 0, errors.join('\n'))
     console.log('gyms e2e passed')

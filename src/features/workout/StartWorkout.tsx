@@ -6,6 +6,7 @@ import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/Toast'
 import { requestPersistentStorage } from '../../data/db'
 import { ActiveSessionExistsError, getActiveSession, startSession } from '../../data/repo'
+import { activeGyms } from '../../domain/gyms'
 import type { Exercise, Gym, WorkoutTemplate } from '../../domain/types'
 import { t } from '../../i18n'
 import { unlockAudio } from '../../lib/feedback'
@@ -62,7 +63,7 @@ export function useStartWorkout(): { start: (tpl: WorkoutTemplate) => void; shee
   const start = useCallback(
     (tpl: WorkoutTemplate) => {
       unlockAudio()
-      const gyms = settings?.gyms ?? []
+      const gyms = activeGyms(settings?.gyms ?? [])
       if (gyms.length < 2) {
         void go(tpl, gyms[0]?.id ?? null)
         return
@@ -82,7 +83,7 @@ export function useStartWorkout(): { start: (tpl: WorkoutTemplate) => void; shee
       <Sheet open={pending !== null} title={t('gym.pickTitle')} onClose={() => setPending(null)}>
         <div className="stack" style={{ gap: 'var(--s-3)' }}>
           {pending &&
-            orderGyms(settings.gyms, settings.lastGymId).map((g) => {
+            orderGyms(activeGyms(settings.gyms), settings.lastGymId).map((g) => {
               const swaps = gymSwaps(pending, g.id, exMap)
               return (
                 <button key={g.id} className={`btn btn-block btn-lg gym-option ${g.id === settings.lastGymId ? 'btn-primary' : ''}`} onClick={() => void go(pending, g.id)}>

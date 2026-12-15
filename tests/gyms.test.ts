@@ -133,3 +133,54 @@ describe('FRFB V2.3 alternatives', () => {
     expect(s.exercises.find((e) => e.substitutedFor?.exerciseId === 'pendulo')?.exerciseId).toBe('agachamento-hack')
   })
 })
+
+describe('managing gyms', () => {
+  it('adds with a unique stable id, renames without changing the id, and keeps one gym active', async () => {
+    const { addGym, renameGym, setGymArchived, activeGyms } = await import('../src/domain/gyms')
+    let gyms = addGym([{ id: 'fire', name: 'FIRE' }, { id: 'skyfit', name: 'SKY FIT' }], '  Smart Fit ')
+    expect(gyms[2]).toEqual({ id: 'smartfit', name: 'Smart Fit' })
+    expect(addGym(gyms, 'smart fit')[3].id).toBe('smartfit2')
+    expect(addGym(gyms, '   ')).toBe(gyms)
+    gyms = renameGym(gyms, 'smartfit', 'Smart Fit Centro')
+    expect(gyms[2]).toEqual({ id: 'smartfit', name: 'Smart Fit Centro' })
+    gyms = setGymArchived(gyms, 'fire', true)
+    expect(activeGyms(gyms).map((g) => g.id)).toEqual(['skyfit', 'smartfit'])
+    gyms = setGymArchived(setGymArchived(gyms, 'skyfit', true), 'smartfit', true)
+    expect(activeGyms(gyms).map((g) => g.id)).toEqual(['smartfit'])
+    expect(activeGyms(setGymArchived(gyms, 'fire', false)).map((g) => g.id)).toEqual(['fire', 'smartfit'])
+  })
+
+  it('history of a deactivated gym stays and is used again if it is reactivated', async () => {
+    const t = await workout()
+    const fire = await R.startSession(t.id, 'fire', db)
+    await logAndFinish(fire.id, 20)
+    const s = await R.getSettings(db)
+    await R.updateSettings({ gyms: s.gyms.map((g) => (g.id === 'fire' ? { ...g, archived: true } : g)) }, db)
+    expect((await R.lastPerformance('elevacao-lateral-maquina-unilateral', 'fire', db))?.working[0].weightKg).toBe(20)
+  })
+})
+
+describe('load step per gym', () => {
+  it('uses the gym step for the suggestion, falling back to the exercise step', async () => {
+    const { gymStepKg } = await import('../src/domain/gyms')
+    const { suggestProgression } = await import('../src/domain/progression')
+    const ex = { loadStepKg: 2.5, loadStepByGym: { skyfit: 4 }, lowerBody: false, category: 'compound' as const }
+    expect(gymStepKg(ex, 'skyfit')).toBe(4)
+    expect(gymStepKg(ex, 'fire')).toBe(2.5)
+    expect(gymStepKg(ex, null)).toBe(2.5)
+    const sets = [9, 9].map((reps) => ({ id: newId(), kind: 'working' as const, weightKg: 68, reps, rir: 1, completedAt: 0, restBeforeSec: null }))
+    const input = { prescription: { workingSets: 2, repMin: 5, repMax: 9, rirTarget: 1 }, lastWorkingSets: sets, rirTolerance: 1 }
+    expect(suggestProgression({ ...input, exercise: { ...ex, loadStepKg: gymStepKg(ex, 'skyfit') } })).toMatchObject({ kind: 'increase', toKg: 72 })
+    expect(suggestProgression({ ...input, exercise: { ...ex, loadStepKg: gymStepKg(ex, 'fire') } })).toMatchObject({ kind: 'increase', toKg: 70.5 })
+  })
+
+  it('is saved on the exercise and survives a backup round trip', async () => {
+    const { createBackup, restoreBackup, validateBackup } = await import('../src/data/backup')
+    await R.updateExercise('puxada-neutra', { loadStepByGym: { skyfit: 4 } }, db)
+    const backup = await createBackup(db)
+    const v = validateBackup(JSON.stringify(backup))
+    expect(v.ok).toBe(true)
+    if (v.ok) await restoreBackup(v.backup, db)
+    expect((await db.exercises.get('puxada-neutra'))?.loadStepByGym).toEqual({ skyfit: 4 })
+  })
+})

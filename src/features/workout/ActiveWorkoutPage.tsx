@@ -22,6 +22,7 @@ import { ConfirmSheet, Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/Toast'
 import { lastPerformance, mutateSession } from '../../data/repo'
 import { loadProfile } from '../../domain/load'
+import { gymStepKg } from '../../domain/gyms'
 import { suggestProgression, type ProgressionSuggestion } from '../../domain/progression'
 import * as S from '../../domain/session'
 import type { Exercise, LoadProfile, Prescription, RirSource, SessionExercise, SetKind, SetLog, Settings, WorkoutSession } from '../../domain/types'
@@ -69,7 +70,8 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
   const index = Math.min(session.currentIndex, Math.max(0, session.exercises.length - 1))
   const current: SessionExercise | undefined = session.exercises[index]
   const exercise = current ? exMap.get(current.exerciseId) : undefined
-  const stepKg = exercise?.loadStepKg ?? 2.5
+  // Each gym can have its own plates or stacks.
+  const stepKg = gymStepKg(exercise, session.gymId)
   // The session's own snapshot wins; sessions started before v0.3 fall back
   // to the exercise's current classification.
   const profile: LoadProfile = current?.loadProfile ?? (exercise ? loadProfile(exercise) : { loadType: 'external', loadBasis: 'total', unilateral: false, measure: 'reps' })
@@ -144,7 +146,7 @@ function LiveWorkout({ session, settings, exMap }: { session: WorkoutSession; se
       : suggestProgression({
           prescription: current.prescription,
           lastWorkingSets: last?.working ?? [],
-          exercise: { ...exercise, loadType: profile.loadType },
+          exercise: { ...exercise, loadStepKg: stepKg, loadType: profile.loadType },
           rirTolerance: settings.rirTolerance,
         })
 

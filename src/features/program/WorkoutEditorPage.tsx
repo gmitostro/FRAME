@@ -10,8 +10,9 @@ import { db } from '../../data/db'
 import * as R from '../../data/repo'
 import { durationStatus, estimateExercise, resolveRestSec } from '../../domain/duration'
 import type { Exercise, Gym, Settings, TemplateExercise, WorkoutTemplate } from '../../domain/types'
+import { activeGyms, gymStepKg } from '../../domain/gyms'
 import { WEEK_ORDER } from '../../domain/week'
-import { formatDuration, formatRest, muscleLabel, t, weekdayShort } from '../../i18n'
+import { formatDuration, formatNumber, formatRest, muscleLabel, t, weekdayShort } from '../../i18n'
 import { ExercisePicker } from '../exercises/ExercisePicker'
 import { templateEstimate, useSafe } from '../shared'
 
@@ -268,7 +269,8 @@ function TemplateExerciseCard({ te, index, count, exercise, exMap, settings, onC
         <span className="field-note">{te.restSec === null ? t('program.restDefault', { time: formatRest(profileRest) }) : t('program.restCustom')}</span>
       </div>
 
-      {settings.gyms.length >= 2 && <GymAlternatives te={te} exercise={exercise} exMap={exMap} gyms={settings.gyms} onChange={(alternatives) => onChange({ alternatives })} />}
+      {activeGyms(settings.gyms).length >= 2 && <GymAlternatives te={te} exercise={exercise} exMap={exMap} gyms={activeGyms(settings.gyms)} onChange={(alternatives) => onChange({ alternatives })} />}
+      {exercise && activeGyms(settings.gyms).length >= 1 && <GymSteps exercise={exercise} gyms={activeGyms(settings.gyms)} />}
 
       {showNotes ? (
         <NotesField key={te.notes ?? ''} label={t('program.exerciseNotes')} value={te.notes ?? ''} onSave={(v) => onChange({ notes: v })} />
@@ -333,6 +335,41 @@ function GymAlternatives({
           setPicking(null)
         }}
       />
+    </div>
+  )
+}
+
+/**
+ * Load step of the planned exercise at each gym: machines and cables use
+ * other stacks at each gym. Stored on the exercise (it is the same machine
+ * in every workout). Alternatives have their own steps on their own page.
+ */
+function GymSteps({ exercise, gyms }: { exercise: Exercise; gyms: Gym[] }) {
+  const safe = useSafe()
+  const own = exercise.loadStepByGym ?? {}
+  const set = (gymId: string, kg: number | null) => {
+    const next = { ...own }
+    if (kg === null) delete next[gymId]
+    else next[gymId] = kg
+    void safe(() => R.updateExercise(exercise.id, { loadStepByGym: next }))
+  }
+  return (
+    <div className="field">
+      <span className="field-label">{t('gym.stepLabel')}</span>
+      {gyms.map((g) => (
+        <div key={g.id} className="stack" style={{ gap: 4 }}>
+          <span className="row between small">
+            <span className="faint">{t('gym.alternativeAt', { gym: g.name })}</span>
+            {own[g.id] !== undefined && (
+              <button className="btn btn-ghost btn-sm" style={{ minHeight: 28 }} onClick={() => set(g.id, null)}>
+                {t('common.default')}
+              </button>
+            )}
+          </span>
+          <Stepper label={t('gym.stepAt', { gym: g.name })} value={gymStepKg(exercise, g.id)} step={0.5} min={0.5} max={20} unit="kg" onChange={(v) => set(g.id, v)} />
+        </div>
+      ))}
+      <span className="field-note">{t('gym.stepNote', { kg: formatNumber(exercise.loadStepKg) })}</span>
     </div>
   )
 }

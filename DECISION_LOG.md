@@ -102,6 +102,12 @@ Nada foi removido. Medição antes e depois em `TESTING.md`.
 - **Dados:** campos opcionais, sem nova versão do banco. Academias em `Settings.gyms` (FIRE, SKY FIT) e `lastGymId`. Alternativas da FRFB V2.3 vêm na ficha e são acrescentadas uma vez a uma V2.3 já carregada (`data/gyms.ts`), sem mexer em exercícios cuja alternativa o usuário já editou.
 - **Fora do escopo:** trocar de academia no meio do treino (use "Substituir" ou descarte e reinicie), renomear academias, mais de duas.
 
+### D-019 · 15/12/2026 · Academias livres e degrau de peso por academia
+- **Pedido do usuário (15/12):** os pesos dos aparelhos não batem entre academias (ex.: puxada neutra 70 numa, 68 na outra) e ele pensa em voltar à Smart Fit ou trocar a FIRE.
+- **Decisão:** academias editáveis em Ajustes (adicionar, renomear, desativar/reativar). O id não muda ao renomear, então histórico e alternativas continuam ligados. Desativar só tira a academia da escolha ao iniciar o treino; o histórico fica. Pelo menos uma fica ativa.
+- **Degrau por academia:** `Exercise.loadStepByGym` (id da academia → kg), editado no exercício dentro de Treinos. Os botões + e − e a sugestão de aumento usam o degrau da academia do treino; sem ajuste, o `loadStepKg` do exercício. A carga em si já era separada por academia desde a D-018.
+- **Dados:** campos opcionais (`Gym.archived`, `Exercise.loadStepByGym`), sem nova versão do banco; backup leva tudo.
+
 ## Treino
 
 ### T-001 · 24/11/2026 · Esqueleto FRFB sem exercícios
